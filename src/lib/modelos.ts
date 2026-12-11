@@ -85,6 +85,7 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
       enviados: Array.isArray(o.enviados) ? o.enviados.map(String).slice(-300) : [],
       fila: Array.isArray(o.fila) ? o.fila.slice(-50).map((f: Bruto) => ({ chave: texto(f?.chave), titulo: texto(f?.titulo), corpo: texto(f?.corpo), destino: texto(f?.destino) })).filter((f: Bruto) => f.chave && f.titulo) : [],
     };
+    if (o.id === 'musica') return { ativa: o.ativa !== false, volume: o.volume == null ? 0.3 : numero(o.volume, 0, 1) };
     if (o.id === 'interesses') {
       const lista = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(texto).filter(Boolean))] : [];
       return {

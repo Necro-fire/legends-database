@@ -6,6 +6,7 @@ import { sincronizar } from '../lib/sincronizar';
 import { verificarAgora } from '../lib/atualizacao';
 import { mensagem, paraCampo } from '../lib/util';
 import { avisar, fecharFolha, useDados } from '../componentes/ui';
+import { Musica } from '../componentes/Musica';
 
 function exportar() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(montarBackup())], { type: 'application/json' }));
@@ -43,6 +44,7 @@ export function Menu() {
   return (
     <>
       <h1 className="disp titulo-folha">Menu</h1>
+      <Musica />
       <button className="btn largo" onClick={atualizar}>Atualizar dados</button>
       <p className="mut">
         {sync ? `Dados coletados em ${new Date(sync.gerado).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : 'Nenhum dado automático carregado.'}<br />

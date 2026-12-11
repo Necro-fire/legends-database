@@ -31,7 +31,9 @@ export interface Novidade { chave: string; titulo: string; corpo: string; destin
 export interface Avisos { id: 'avisos'; ativo: boolean; enviados: string[]; fila: Novidade[] }
 /* O que o dono marcou. Eventos, carros e notícias guardam os ids; categorias são as que geram aviso. */
 export interface Interesses { id: 'interesses'; eventos: string[]; carros: string[]; noticias: string[]; categorias: string[] }
-export type Config = Temporada | Notas | Sync | Avisos | Interesses;
+/* Música de fundo: se o dono quer ouvir e em que volume (0 a 1) */
+export interface Musica { id: 'musica'; ativa: boolean; volume: number }
+export type Config = Temporada | Notas | Sync | Avisos | Interesses | Musica;
 
 export interface Banco {
   eventos: Evento[]; carros: Carro[]; noticias: Noticia[]; metas: Meta[]; lembretes: Lembrete[]; config: Config[];

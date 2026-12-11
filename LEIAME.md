@@ -55,6 +55,19 @@ para ele não passar a usar essa outra conta sem perguntar.
 A chave fica só no computador (ou no GitHub) que roda o coletor; o app no celular não a recebe.
 Se a API falhar, a atualização continua, com aviso, e o que faltou fica em inglês.
 
+## Música de fundo
+
+O app toca 7 faixas de Kevin MacLeod (incompetech.com) em ciclo, sempre na mesma ordem, e sempre abre na primeira:
+Volatile Reaction, Aggressor, Metalmania, Rocket Power, Hyperfun, Dance Monster e Danger Storm.
+
+- Os arquivos ficam em `public/trilha-livre/`. A licença é Creative Commons Atribuição 4.0: permite usar e redistribuir,
+  desde que o autor seja creditado. O crédito aparece no painel de música.
+- Volume inicial de 30%; o controle fica no painel (nota musical do topo ou Menu) e o valor fica guardado.
+- Dá para pausar e pular para a próxima faixa. Não há barra de tempo: não dá para avançar nem voltar dentro da música
+  (também não na tela de bloqueio do Android).
+- O navegador só deixa o som começar depois do primeiro toque na tela; a música começa nesse toque.
+- Não entram no modo offline (são 43 MB): precisam de conexão.
+
 ## Notificações
 
 Na aba **Interesses**: toque em **Ligar avisos**. Os avisos são só do que você marcou (botão **Marcar interesse** na
