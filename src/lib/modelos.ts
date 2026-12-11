@@ -9,6 +9,7 @@ export const TIPOS = {
   club: ['Clube', '#2ee6a6'],
   esp: ['Especial', '#ff8a3d'],
   tle: ['Tempo limitado', '#9d8cff'],
+  sem: ['Semanal', '#ff5ec8'],
 } as const;
 export const TIPOS_META = { ...TIPOS, outro: ['Outro', '#9aa6c8'] } as const;
 export const CATEGORIAS = { Atualizações: '#b026ff', Eventos: '#ffd21f', Carros: '#d6204a', Comunidade: '#29c6ff', Guias: '#2ee6a6' } as const;
@@ -47,7 +48,11 @@ const evolucao = (e: Bruto) => ({
    A ordem dos campos importa: a sincronização compara os registros como texto. */
 const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
   eventos: o => {
-    const r = { nome: texto(o.nome), tipo: um(o.tipo, TIPOS, 'gp'), inicio: quando(o.inicio), fim: quando(o.fim), notas: texto(o.notas), imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto) };
+    const r = {
+      nome: texto(o.nome), tipo: um(o.tipo, TIPOS, 'gp'), inicio: quando(o.inicio), fim: quando(o.fim), notas: texto(o.notas), imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto),
+      /* a chave só existe quando a wiki trouxe os carros, para a sincronização conseguir preencher eventos já salvos */
+      ...(o.carros && { carros: { principal: texto(o.carros.principal), suporte: Array.isArray(o.carros.suporte) ? o.carros.suporte.map(texto).filter(Boolean) : [] } }),
+    };
     return r.nome && r.inicio && r.fim && depois(r.fim, r.inicio) > 0 ? r : null;
   },
   carros: o => {

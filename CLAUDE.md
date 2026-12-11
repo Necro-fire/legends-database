@@ -7,14 +7,14 @@ App pessoal, em português (pt-BR), sobre Asphalt Legends Unite. PWA instalado n
 - Responder e escrever textos da interface em português.
 - Somente leitura (pedido do dono em 11/12/2026): nada é cadastrado, editado, excluído ou importado pelo app. A única ação do dono é marcar ou desmarcar interesse em evento, carro ou notícia; os avisos saem dessas marcas.
 - Não usar logos ou marca da Gameloft na identidade do app. Nome do sistema: "Legends Database". Arte do jogo só como foto de evento e de carro (ver Imagens).
-- Não coletar dados de sites sem fonte permitida (só RSS/API pública escolhida pelo dono). Fontes autorizadas pelo dono em 11/12/2026: asphaltlegends.com/news (eventos, temporada, notícias; exceção por não ser RSS/API) e a API da asphalt.fandom.com (carros; mostrar sempre um aviso leve de que são dados de fãs).
+- Não coletar dados de sites sem fonte permitida (só RSS/API pública escolhida pelo dono). Fontes autorizadas pelo dono em 11/12/2026: asphaltlegends.com/news (eventos, temporada, notícias; exceção por não ser RSS/API) e a API da asphalt.fandom.com (carros; mostrar sempre um aviso leve de que são dados de fãs). Em 11/12/2026 o dono pediu também, da wiki: carros principal e de suporte de cada evento e os eventos semanais (Exclusive Event, tipo `sem`, um evento por semana da temporada; dias, pista e carros exigidos vêm da wiki). Horários (horário de Brasília, regra em `virada.mjs`, da página Timer da wiki): eventos "Exclusive" virar às 21h (0:00 UTC); todos os outros, às 6h (9:00 UTC). A data final do calendário é o dia da troca.
 - Não inventar dados: o que a fonte não traz fica em branco.
 - Imagens de eventos e carros (autorizado pelo dono em 11/12/2026): o upload do dono vale primeiro; sem upload, a foto das fontes autorizadas (arte das notícias oficiais e fotos da wiki). O coletor grava só o endereço (campo `foto`); nunca baixar nem copiar essas imagens para o projeto ou a hospedagem. Sem nenhuma, e nas notícias, entram as capas de `public/imagens/`, recortadas da imagem de referência, sem logo, texto ou placas com o nome do jogo.
 
 ## Telas (barra inferior)
 Início, Notícias, Eventos (temporada), Carros, Interesses.
 - Início: banners deslizantes em proporção 16:9, eventos que terminam em breve com contagem regressiva, últimas notícias.
-- Eventos: barra da temporada, calendário mensal minimizado (abre só pelo atalho "Calendário"; dias com ponto colorido por tipo; toque no primeiro e no último dia para filtrar o período, com o resultado agrupado por dia), filtro por tipo (Grand Prix, Car Hunt, Spotlight, Starway, Clube), grupos "rolando agora / próximos 7 dias / mais adiante / encerrados".
+- Eventos: barra da temporada, calendário mensal minimizado (abre só pelo atalho "Calendário"; dias com ponto colorido por tipo; toque no primeiro e no último dia para filtrar o período, com o resultado agrupado por dia), filtro por tipo (Grand Prix, Car Hunt, Spotlight, Starway, Clube, Semanal), grupos "rolando agora / próximos 7 dias / mais adiante / encerrados".
 - Notícias: lista com resumo, fonte, tempo, filtro por categoria, marcar interesse.
 - Carros: busca, filtro por classe (D a S), "só os de interesse", ordenação, ficha com atributos.
 - Interesses: o que o dono marcou (eventos, carros, notícias), categorias de notícia que geram aviso, ligar/desligar avisos.
@@ -30,7 +30,7 @@ O app é React + Vite + TypeScript + Tailwind, com o código em `src/` (veja `LE
 2. Notícias por RSS de fontes escolhidas pelo dono.
 3. Se precisar sincronizar entre aparelhos: pequeno servidor + banco.
 
-Modelos: Evento(id, nome, tipo, inicio, fim, notas, imagem), Carro(id, nome, classe, rank, estrelas, atributos, imagem), Noticia(id, titulo, resumo, fonte, url, data, categoria), Interesses(eventos, carros, noticias, categorias: ids e categorias marcadas, guardados na loja `config`), Avisos(ativo, enviados, fila). Meta, Lembrete e Nota ficaram no banco sem uso, desde o fim do Planner; carros que tinham "tenho" viraram interesse na primeira abertura.
+Modelos: Evento(id, nome, tipo, inicio, fim, notas, imagem, carros?: principal e suporte, ids de carros lidos da página do evento na wiki), Carro(id, nome, classe, rank, estrelas, atributos, imagem), Noticia(id, titulo, resumo, fonte, url, data, categoria), Interesses(eventos, carros, noticias, categorias: ids e categorias marcadas, guardados na loja `config`), Avisos(ativo, enviados, fila). Meta, Lembrete e Nota ficaram no banco sem uso, desde o fim do Planner; carros que tinham "tenho" viraram interesse na primeira abertura.
 
 ## Estado atual
 Fase 1 concluída e migrada para React/Vite (PWA offline, IndexedDB, notificações locais). Desde 11/12/2026 o app é só leitura, com marcas de interesse e calendário mensal; o cadastro manual saiu. Dados automáticos feitos por `atualizar.mjs` (testar depois de mudanças no site ou na wiki); tradução por IA opcional em `traduzir.mjs`, desligada por padrão (`TRADUZIR_IA=1`, paga, só no coletor). GitHub Actions e hospedagem em HTTPS ficam por conta do dono. Falta testar num Android. Não mudar o nome nem a versão do banco IndexedDB sem migração, nem o nome `sw.js`. Uso restrito ao dono; não divulgar.

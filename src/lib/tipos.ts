@@ -1,9 +1,11 @@
-export type TipoEvento = 'gp' | 'hunt' | 'spot' | 'star' | 'club' | 'esp' | 'tle';
+export type TipoEvento = 'gp' | 'hunt' | 'spot' | 'star' | 'club' | 'esp' | 'tle' | 'sem';
 export type TipoMeta = TipoEvento | 'outro';
 export type Categoria = 'Atualizações' | 'Eventos' | 'Carros' | 'Comunidade' | 'Guias';
 export type Classe = 'D' | 'C' | 'B' | 'A' | 'S' | '?';
 
-export interface Evento { id: string; nome: string; tipo: TipoEvento; inicio: string; fim: string; notas: string; imagem: string; foto: string }
+/* Carros do evento segundo a wiki, como ids da lista de carros; principal vazio = a wiki não diz qual é */
+export interface CarrosDoEvento { principal: string; suporte: string[] }
+export interface Evento { id: string; nome: string; tipo: TipoEvento; inicio: string; fim: string; notas: string; imagem: string; foto: string; carros?: CarrosDoEvento }
 export interface Atributos { velocidade: number; aceleracao: number; controle: number; nitro: number }
 export interface Estrela extends Atributos { rank: number; cartas: number; chave: boolean }
 /* Valores de estrelas e peças, como a wiki publica; 0 ou '' = a fonte não traz */

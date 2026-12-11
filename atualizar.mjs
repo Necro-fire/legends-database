@@ -1,11 +1,14 @@
 // Busca os dados nas fontes escolhidas pelo dono e grava public/dados/oficial.json
 //   node atualizar.mjs
 // Eventos, temporada e notícias: asphaltlegends.com (site oficial)
-// Carros: asphalt.fandom.com (wiki de fãs, CC BY-SA)
+// Carros, carros de cada evento (principal e de suporte) e eventos semanais: asphalt.fandom.com (wiki de fãs, CC BY-SA)
 // Tradução por IA opcional (TRADUZIR_IA=1): ver traduzir.mjs
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { traducaoLigada, traduzir } from './traduzir.mjs';
+import { lerCarrosDosEventos } from './carrosdoevento.mjs';
+import { lerEventosSemanais } from './eventossemanais.mjs';
+import { janelaDoEvento } from './virada.mjs';
 
 const SITE = 'https://asphaltlegends.com';
 const WIKI = 'https://asphalt.fandom.com/api.php';
@@ -436,11 +439,17 @@ export async function atualizar() {
     const ajuste = e.ajuste ? ' O site traz o ano de início errado; ajustei.' : '';
     return {
       id: id(`of-ev-${slug(e.nome)}-${e.inicio.slice(0, 7)}`), nome: e.nome, tipo: e.tipo,
-      inicio: `${e.inicio}T00:00`, fim: `${e.fim}T23:59`,
-      notas: `${nota}${ajuste}\nDatas do site oficial, que não informa o horário.`.trim(),
+      ...janelaDoEvento(e.nome, e.inicio, e.fim),
+      notas: `${nota}${ajuste}\nDatas do site oficial, que não informa o horário. Horário de Brasília (6h) segundo a Asphalt Wiki.`.trim(),
       foto: fotoDoEvento(e, carros),
     };
   });
+
+  /* Carros principal e de suporte de cada evento, da página do evento na wiki. Sem página ou sem lista, o evento fica sem o campo */
+  const carrosDosEventos = await lerCarrosDosEventos({ consultar, temporada: site.temporada.nome, eventos, carros, avisos });
+  for (const e of eventos) if (carrosDosEventos.has(e.id)) e.carros = carrosDosEventos.get(e.id);
+  /* Eventos que se repetem toda semana (não estão no site oficial); já trazem os próprios carros */
+  eventos.push(...await lerEventosSemanais({ consultar, temporada: site.temporada, carros, avisos, id }));
 
   const noticias = site.artigos.map(a => {
     const t = traducoes.noticias[chaveNoticia(a)];
@@ -460,6 +469,7 @@ export async function atualizar() {
       carrosComAtributos: carros.filter(c => c.atributos.velocidade).length,
       carrosComFoto: carros.filter(c => c.foto).length,
       eventosComFoto: eventos.filter(e => e.foto).length,
+      eventosComCarros: eventos.filter(e => e.carros).length,
       avisos,
     },
   };
@@ -474,5 +484,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(`Temporada ${temporada.nome}: ${temporada.inicio} a ${temporada.fim}`);
   console.log(`${resumo.eventos} eventos, ${resumo.noticias} notícias, ${resumo.carros} carros (${resumo.carrosComAtributos} com atributos)`);
   console.log(`Com imagem: ${resumo.eventosComFoto} eventos e ${resumo.carrosComFoto} carros`);
+  console.log(`Eventos com carros da wiki: ${resumo.eventosComCarros}`);
   resumo.avisos.forEach(a => console.log('Aviso:', a));
 }
