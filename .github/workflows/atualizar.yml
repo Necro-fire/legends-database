@@ -1,0 +1,73 @@
+# Atualiza os dados (eventos, notícias e carros), grava no repositório e publica o app no GitHub Pages.
+# Roda a cada 6 horas e também pelo botão "Run workflow" (aba Actions).
+name: Atualizar dados e publicar
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'   # UTC; o GitHub pode atrasar alguns minutos
+  workflow_dispatch:
+
+permissions:
+  contents: write   # grava oficial.json e traducoes.json de volta no repositório
+  pages: write      # publica no GitHub Pages
+  id-token: write
+
+# Uma execução por vez, para não brigar pelo mesmo arquivo
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Coletar dados
+        # Se as fontes mudarem de formato, o script falha aqui e nada é publicado;
+        # o site continua com os dados da última execução boa.
+        env:
+          TRADUZIR_IA: ${{ vars.TRADUZIR_IA }}          # deixe a variável sem valor para não usar IA
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: npm run atualizar
+
+      - name: Gravar dados no repositório
+        # Grava os dados de volta, para a próxima execução e para a tradução não ser paga de novo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/dados/oficial.json
+          [ -f traducoes.json ] && git add traducoes.json
+          if git diff --cached --quiet; then
+            echo "Nenhuma mudança para gravar"
+          else
+            git commit -m "Atualiza dados automáticos"
+            git push
+          fi
+
+      - name: Montar o app
+        run: npm run build
+
+      - name: Preparar publicação
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publicar:
+    needs: coletar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: publicacao
+        uses: actions/deploy-pages@v4

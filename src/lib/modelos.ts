@@ -1,0 +1,94 @@
+import { lerData, imagemSegura, fotoSegura, urlSegura, novoId } from './util';
+import type { Banco, Loja } from './tipos';
+
+export const TIPOS = {
+  gp: ['Grand Prix', '#ff2d55'],
+  hunt: ['Car Hunt', '#29c6ff'],
+  spot: ['Spotlight', '#ffd21f'],
+  star: ['Starway', '#b026ff'],
+  club: ['Clube', '#2ee6a6'],
+  esp: ['Especial', '#ff8a3d'],
+  tle: ['Tempo limitado', '#9d8cff'],
+} as const;
+export const TIPOS_META = { ...TIPOS, outro: ['Outro', '#9aa6c8'] } as const;
+export const CATEGORIAS = { Atualizações: '#b026ff', Eventos: '#ffd21f', Carros: '#d6204a', Comunidade: '#29c6ff', Guias: '#2ee6a6' } as const;
+export const CLASSES = { D: '#9aa6c8', C: '#2ee6a6', B: '#29c6ff', A: '#ffd21f', S: '#ff2d55', '?': '#9aa6c8' } as const;
+
+export const LOJAS: Loja[] = ['eventos', 'carros', 'noticias', 'metas', 'lembretes', 'config'];
+
+type Bruto = Record<string, any>;
+
+const texto = (v: unknown) => String(v ?? '').trim();
+/* Texto digitado segue o costume brasileiro: "4.610" é milhar e "72,5" é decimal */
+const lerNumero = (v: unknown) => {
+  if (typeof v !== 'string') return Number(v);
+  const t = v.trim();
+  return Number((/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replaceAll('.', '') : t).replace(',', '.'));
+};
+const numero = (v: unknown, min = 0, max = 1e9) => {
+  const n = lerNumero(v ?? '');
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+};
+const quando = (v: unknown) => lerData(texto(v)) ? texto(v) : '';
+const um = (v: unknown, opcoes: object, padrao: string) => Object.hasOwn(opcoes, String(v)) ? String(v) : padrao;
+const depois = (a: string, b: string) => lerData(a)!.getTime() - lerData(b)!.getTime();
+
+const numeros = (o: Bruto | undefined, ...campos: string[]) => Object.fromEntries(campos.map(k => [k, numero(o?.[k])]));
+const evolucao = (e: Bruto) => ({
+  porEstrela: (e.porEstrela as Bruto[]).slice(0, 6).map(x => ({ ...numeros(x, 'rank', 'cartas', 'velocidade', 'aceleracao', 'controle', 'nitro'), chave: Boolean(x?.chave) })),
+  raridade: texto(e.raridade), rankOverclock: numero(e.rankOverclock), tanque: numero(e.tanque), recarga: texto(e.recarga),
+  custos: numeros(e.custos, 'melhorias', 'incomuns', 'raras', 'epicas', 'total'),
+  epicas: numeros(e.epicas, 'quantidade', 'preco'),
+  troca: numeros(e.troca, 'carta', 'incomum', 'rara', 'epica', 'chave'),
+});
+
+/* Cada função devolve o registro limpo, ou null se faltar o essencial.
+   Vale para os formulários, para os dados automáticos e para a importação de backup.
+   A ordem dos campos importa: a sincronização compara os registros como texto. */
+const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
+  eventos: o => {
+    const r = { nome: texto(o.nome), tipo: um(o.tipo, TIPOS, 'gp'), inicio: quando(o.inicio), fim: quando(o.fim), notas: texto(o.notas), imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto) };
+    return r.nome && r.inicio && r.fim && depois(r.fim, r.inicio) > 0 ? r : null;
+  },
+  carros: o => {
+    const a = o.atributos ?? {};
+    const r = {
+      nome: texto(o.nome), classe: um(o.classe, CLASSES, 'D'), rank: numero(o.rank), estrelas: Math.round(numero(o.estrelas, 0, 6)),
+      atributos: { velocidade: numero(a.velocidade), aceleracao: numero(a.aceleracao), controle: numero(a.controle), nitro: numero(a.nitro) },
+      tenho: Boolean(o.tenho), pecas: texto(o.pecas), imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto),
+      /* informações vindas das fontes */
+      rankInicial: numero(o.rankInicial), rankMax: numero(o.rankMax), pecasTotal: numero(o.pecasTotal), chave: Boolean(o.chave),
+      nivel: texto(o.nivel), novo: Boolean(o.novo), fonte: texto(o.fonte),
+      /* a chave só existe quando há dados, para a sincronização conseguir preencher carros já salvos */
+      ...(Array.isArray(o.evolucao?.porEstrela) && { evolucao: evolucao(o.evolucao) }),
+    };
+    return r.nome ? r : null;
+  },
+  noticias: o => {
+    const r = { titulo: texto(o.titulo), resumo: texto(o.resumo), fonte: texto(o.fonte), url: urlSegura(texto(o.url)), data: quando(o.data), categoria: um(o.categoria, CATEGORIAS, 'Atualizações'), salva: Boolean(o.salva) };
+    return r.titulo && r.data ? r : null;
+  },
+  metas: o => {
+    const total = numero(o.total, 1);
+    const r = { titulo: texto(o.titulo), atual: numero(o.atual, 0, total), total, tipo: um(o.tipo, TIPOS_META, 'outro') };
+    return r.titulo ? r : null;
+  },
+  lembretes: o => {
+    const r = { texto: texto(o.texto), quando: quando(o.quando), feito: Boolean(o.feito) };
+    return r.texto ? r : null;
+  },
+  config: o => {
+    if (o.id === 'notas') return { texto: String(o.texto ?? '') };
+    if (o.id === 'sync') return { gerado: texto(o.gerado), base: o.base && typeof o.base === 'object' ? o.base : {} };
+    if (o.id === 'avisos') return { ativo: Boolean(o.ativo), enviados: Array.isArray(o.enviados) ? o.enviados.map(String).slice(-300) : [] };
+    if (o.id !== 'temporada') return null;
+    const r = { nome: texto(o.nome), inicio: quando(o.inicio), fim: quando(o.fim) };
+    return r.nome && r.inicio && r.fim && depois(r.fim, r.inicio) >= 0 ? r : null;
+  },
+};
+
+export const normalizar = <L extends Loja>(loja: L, obj: unknown): Banco[L][number] | null => {
+  if (!obj || typeof obj !== 'object') return null;
+  const r = MODELOS[loja](obj as Bruto);
+  return r && { id: texto((obj as Bruto).id) || novoId(), ...r } as Banco[L][number];
+};

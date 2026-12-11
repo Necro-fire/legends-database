@@ -1,0 +1,42 @@
+{
+  "eventos": {
+    "teenage-mutant-ninja-turtles-spotlight": "Ajude as Tartarugas Ninja a escapar do Clã do Pé. Carro principal: Ford GT MK IV TMNT Edition. Também: Ginetta Akula, Pininfarina Battista, Vanda Dendrobium e Rimac Concept_One.",
+    "starway-lamborghini-huracan-evo-spyder": "Suba o Starway com o Lamborghini Huracán EVO Spyder. Guarde o carro: ele volta no Limited Starway.",
+    "seasonal-revving": "Carros: SSC Ultimate Aero TT, Bentley Batur, Ferrari F80, Ferrari 849 Testarossa e Bugatti Tourbillon.",
+    "porsche-918-spyder-asphalt-edition-limited-starway": "Starway do Porsche 918 Spyder Asphalt Edition, com Nissan GT-R50, Aston Martin DBS Superleggera, Huracán EVO Spyder e Ferrari Amalfi.",
+    "drive-syndicate-18": "Corra pelo Koenigsegg Sadair's Spear. Também: Ferrari Amalfi, Lamborghini Diablo GT, Porsche 917 Living Legend, Lamborghini Manifesto e Koenigsegg Chimera.",
+    "porsche-panamera-turbo-s-special-event": "Porsche Panamera Turbo S, com McMurtry Spéirling, Porsche 718 Cayman GT4 Clubsport, Maserati MC12 e SIN R1 550.",
+    "w-motors-lykan-neon-special-event": "W Motors Lykan Neon, com Jaguar XJ220S TWR, Saleen S7 Twin Turbo, Bugatti Divo e SSC Ultimate Aero TT.",
+    "xmas-spotlight": "Spotlight de Natal: Peugeot Inception, com Lamborghini Gallardo LP 560-4, Porsche 911 GT3 RS, Ferrari 499P Modificata e Bugatti Chiron.",
+    "aston-martin-valiant-grand-prix": "Estreia do Aston Martin Valiant em Grand Prix.",
+    "lego-technic-lamborghini-revuelto-tour": "Primeiro dos dois Tours LEGO Technic da temporada, com o Lamborghini Revuelto.",
+    "battista-edizione-nino-farina-unleashed": "Battista Edizione Nino Farina, com Toyota GR Super Sport Concept, Corvette ZR1, McLaren Elva e Arash AF8 Falcon Edition.",
+    "lego-technic-bmw-m4-gt3-evo-tour": "Tour do LEGO Technic BMW M4 GT3 EVO.",
+    "human-rights-day-tle": "Dia dos Direitos Humanos a bordo do Aston Martin Vantage GT12.",
+    "xmas-treasure-hunt": "Há presentes escondidos nas pistas: encontre o máximo que puder.",
+    "gen4-formula-e-tour": "O Formula E GEN4 estreia no começo da temporada.",
+    "ats-automobili-atsgt-star-hunt": "Junte peças (blueprints) do ATS Automobili atsGT.",
+    "aston-martin-valhalla-concept-car-weekend-tle": "Primeiro fim de semana da temporada com o Aston Martin Valhalla Concept.",
+    "festive-countdown-tles": "Cinco eventos curtos de fim de ano em sequência. O site lista as janelas entre 12 e 27/12, o que não bate com este período; confira no jogo.",
+    "lamborghini-egoista-epic-hunt": "Depois do Star Hunt, é a vez das peças épicas.",
+    "mcmurtry-speirling-weekend-tle": "Fim de semana do McMurtry Spéirling, que também corre no evento especial do Panamera.",
+    "december-solstice-tle": "Solstício de dezembro com o Bugatti Chiron Pur Sport.",
+    "ats-automobili-atsgt-epic-hunt": "Peças épicas de importação que faltam para o ATS Automobili atsGT.",
+    "holidays-tle": "Carros das festas: DS E-Tense Performance, Porsche Carrera GT e Pagani Utopia Coupé.",
+    "maserati-mc12-weekend-tle": "Fim de semana do Maserati MC12, junto com o Car Hunt dele.",
+    "new-year-tle": "Virada do ano com o Koenigsegg Agera RS.",
+    "vision-1789-star-hunt": "Peças (blueprints) do Vision 1789.",
+    "club-tle": "Primeiro TLE de clube de 2027: junte o pessoal do clube.",
+    "nissan-gtr-50-by-italdesign-weekend-tle": "Fim de semana de Ano Novo com o Nissan GT-R50 by Italdesign.",
+    "fly-high-tle": "Saltos a bordo do Pagani Zonda Cinque.",
+    "car-hunt-audi-r8-coupe-v10-performance-quattro-2023": "Carro exclusivo do Legend Pass."
+  },
+  "noticias": {
+    "shell-and-snow": { "titulo": "Temporada Shell & Snow: notas da atualização", "resumo": "Começa em 10/12 com o Spotlight das Tartarugas Ninja, um novo capítulo do Drive Syndicate com o Koenigsegg Sadair's Spear e o elétrico Peugeot Inception." },
+    "ferrari-season": { "titulo": "Temporada Ferrari: notas da atualização", "resumo": "A fabricante italiana é o centro da temporada, com novos eventos e novos carros." },
+    "tourbillon-buff": { "titulo": "Bugatti Tourbillon vai ser fortalecido", "resumo": "Depois do evento com o Max Bugatti Tourbillon, a equipe recebeu muitos comentários sobre o equilíbrio do carro e vai melhorá-lo." },
+    "blackcrest-ama": { "titulo": "Perguntas e respostas sobre o Blackcrest", "resumo": "A equipe responde às perguntas dos jogadores sobre o modo Blackcrest." },
+    "brawl-of-the-deep": { "titulo": "Temporada Brawl of the Deep: notas da atualização", "resumo": "Chegam Tekken e o Blackcrest, um modo novo em que você melhora a tecnologia do carro ao longo de missões." },
+    "multiplayer-update": { "titulo": "Mudanças a caminho no multiplayer", "resumo": "A equipe pede a opinião dos jogadores para orientar as próximas mudanças nos modos multiplayer." }
+  }
+}
