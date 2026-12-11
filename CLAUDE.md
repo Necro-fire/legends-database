@@ -22,6 +22,7 @@ Início, Notícias, Eventos (temporada), Carros, Interesses.
 
 ## Visual
 Música de fundo (pedido do dono em 11/12/2026): trilha livre de 7 faixas de Kevin MacLeod (CC BY 4.0, em `public/trilha-livre/`, crédito visível no painel; fora do cache offline), em ordem fixa e em ciclo, sempre começando pela primeira (`src/lib/musica.ts`). Volume inicial 30%, ajustável no painel (botão no topo e Menu). Só play/pausa/próxima: nunca expor barra de tempo nem avançar/voltar dentro da faixa. O app não importa música do dono (a opção foi removida a pedido dele). Nunca baixar música comercial nem pôr no projeto música sem licença livre.
+Ícone do app (enviado pelo dono em 11/12/2026): logo "LD Legends" criada por ele, em `public/icones/` (192, 512 e maskable 512; a versão maskable tem margem para o recorte do Android). Não é marca da Gameloft.
 Tema escuro azul-noite, roxo neon (#b026ff), ciano (#29c6ff), amarelo nos botões (#ffd21f). Fonte Exo 2 itálico forte para títulos, Saira para texto. Selos inclinados, cartões com miniatura à esquerda. Alvos de toque de pelo menos 44px.
 O app é React + Vite + TypeScript + Tailwind, com o código em `src/` (veja `LEIAME.md` para rodar e instalar). `npm run build` gera `dist/`.
 
