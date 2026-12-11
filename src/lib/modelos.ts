@@ -43,7 +43,7 @@ const evolucao = (e: Bruto) => ({
 });
 
 /* Cada função devolve o registro limpo, ou null se faltar o essencial.
-   Vale para os formulários, para os dados automáticos e para a importação de backup.
+   Vale para os dados automáticos e para as configurações (interesses, avisos, temporada).
    A ordem dos campos importa: a sincronização compara os registros como texto. */
 const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
   eventos: o => {
@@ -55,7 +55,7 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
     const r = {
       nome: texto(o.nome), classe: um(o.classe, CLASSES, 'D'), rank: numero(o.rank), estrelas: Math.round(numero(o.estrelas, 0, 6)),
       atributos: { velocidade: numero(a.velocidade), aceleracao: numero(a.aceleracao), controle: numero(a.controle), nitro: numero(a.nitro) },
-      tenho: Boolean(o.tenho), pecas: texto(o.pecas), imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto),
+      imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto),
       /* informações vindas das fontes */
       rankInicial: numero(o.rankInicial), rankMax: numero(o.rankMax), pecasTotal: numero(o.pecasTotal), chave: Boolean(o.chave),
       nivel: texto(o.nivel), novo: Boolean(o.novo), fonte: texto(o.fonte),
@@ -65,7 +65,7 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
     return r.nome ? r : null;
   },
   noticias: o => {
-    const r = { titulo: texto(o.titulo), resumo: texto(o.resumo), fonte: texto(o.fonte), url: urlSegura(texto(o.url)), data: quando(o.data), categoria: um(o.categoria, CATEGORIAS, 'Atualizações'), salva: Boolean(o.salva), foto: texto(o.foto) };
+    const r = { titulo: texto(o.titulo), resumo: texto(o.resumo), fonte: texto(o.fonte), url: urlSegura(texto(o.url)), data: quando(o.data), categoria: um(o.categoria, CATEGORIAS, 'Atualizações'), foto: texto(o.foto) };
     return r.titulo && r.data ? r : null;
   },
   metas: o => {
@@ -80,7 +80,18 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
   config: o => {
     if (o.id === 'notas') return { texto: String(o.texto ?? '') };
     if (o.id === 'sync') return { gerado: texto(o.gerado), base: o.base && typeof o.base === 'object' ? o.base : {} };
-    if (o.id === 'avisos') return { ativo: Boolean(o.ativo), enviados: Array.isArray(o.enviados) ? o.enviados.map(String).slice(-300) : [] };
+    if (o.id === 'avisos') return {
+      ativo: Boolean(o.ativo),
+      enviados: Array.isArray(o.enviados) ? o.enviados.map(String).slice(-300) : [],
+      fila: Array.isArray(o.fila) ? o.fila.slice(-50).map((f: Bruto) => ({ chave: texto(f?.chave), titulo: texto(f?.titulo), corpo: texto(f?.corpo), destino: texto(f?.destino) })).filter((f: Bruto) => f.chave && f.titulo) : [],
+    };
+    if (o.id === 'interesses') {
+      const lista = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(texto).filter(Boolean))] : [];
+      return {
+        eventos: lista(o.eventos), carros: lista(o.carros), noticias: lista(o.noticias),
+        categorias: Array.isArray(o.categorias) ? o.categorias.map(String).filter(c => Object.hasOwn(CATEGORIAS, c)) : [],
+      };
+    }
     if (o.id !== 'temporada') return null;
     const r = { nome: texto(o.nome), inicio: quando(o.inicio), fim: quando(o.fim) };
     return r.nome && r.inicio && r.fim && depois(r.fim, r.inicio) >= 0 ? r : null;

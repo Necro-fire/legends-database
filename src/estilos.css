@@ -51,19 +51,20 @@ h2 small{color:var(--mut)}
 .card{background:linear-gradient(160deg,#1a1342,#100b2b);border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 1px 0 #ffffff10}
 .car-rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -14px;padding:0 14px;scrollbar-width:none}
 .car-rail::-webkit-scrollbar{display:none}
-.hero{flex:0 0 100%;scroll-snap-align:center;position:relative;height:340px;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
-.hero .tx{position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;align-items:flex-start;background:linear-gradient(90deg,#0b0820e6,#0b082077 55%,transparent)}
+.hero{flex:0 0 100%;scroll-snap-align:center;position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+.hero .tx{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;align-items:flex-start;background:linear-gradient(90deg,#0b0820e6,#0b082077 55%,transparent)}
 .badge{display:inline-flex;align-items:center;padding:4px 14px 4px 12px;font:italic 800 13px "Exo 2",sans-serif;text-transform:uppercase;border-radius:6px;transform:skewX(-12deg);white-space:nowrap}
 .badge>*{transform:skewX(12deg)}
-.hero h3{margin:10px 0 0;font-size:32px;line-height:.95;max-width:80%;text-shadow:0 2px 12px #000}
-.hero h3 em{display:block;font-style:inherit;font-size:44px;color:#c84bff;text-shadow:0 0 18px #b026ff99}
-.hero p{margin:8px 0 0;font-size:14px;font-style:italic;max-width:66%;line-height:1.3;text-shadow:0 1px 6px #000}
-.cd{display:flex;gap:6px;margin-top:10px}
-.cd div{background:#0b0820cc;border:1px solid var(--line);border-radius:10px;padding:4px 0;width:54px;text-align:center}
-.cd b{display:block;font:italic 900 26px/1 "Exo 2",sans-serif;font-variant-numeric:tabular-nums}
-.cd span{font-size:11px;color:var(--mut)}
-.cta{margin-top:auto;min-height:46px;padding:0 22px;border:0;border-radius:8px;background:var(--yel);color:#120d2e;transform:skewX(-12deg);box-shadow:0 6px 18px #ffd21f44;display:inline-flex;align-items:center}
-.cta span{transform:skewX(12deg);font:italic 900 17px "Exo 2",sans-serif;text-transform:uppercase}
+.hero h3{margin:6px 0 0;font-size:22px;line-height:.95;max-width:80%;text-shadow:0 2px 12px #000}
+.hero h3 em{display:block;font-style:inherit;font-size:30px;color:#c84bff;text-shadow:0 0 18px #b026ff99}
+.hero p{margin:4px 0 0;font-size:13px;font-style:italic;max-width:66%;line-height:1.3;text-shadow:0 1px 6px #000}
+.cd{display:flex;gap:4px;margin-top:6px}
+.cd div{background:#0b0820cc;border:1px solid var(--line);border-radius:8px;padding:3px 0;width:46px;text-align:center}
+.cd b{display:block;font:italic 900 20px/1 "Exo 2",sans-serif;font-variant-numeric:tabular-nums}
+.cd span{font-size:10px;color:var(--mut)}
+.cta{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--yel);color:#120d2e;transform:skewX(-12deg);box-shadow:0 6px 18px #ffd21f44;display:inline-flex;align-items:center}
+.hero .cta{position:absolute;right:14px;bottom:14px}
+.cta span{transform:skewX(12deg);font:italic 900 15px "Exo 2",sans-serif;text-transform:uppercase}
 .dots{display:flex;justify-content:center;gap:8px;margin:12px 0 0}
 .dots i{width:18px;height:8px;border-radius:4px;background:#ffffff33}.dots i.on{width:26px;background:var(--pur);box-shadow:0 0 8px var(--pur)}
 .list{display:grid;gap:12px}
@@ -162,7 +163,7 @@ h3,h4,.titulo-folha,.texto,.rem label{overflow-wrap:anywhere}
 .texto{white-space:pre-wrap}
 .capa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero .capa+.tx{background:linear-gradient(100deg,#0b0820dd,#0b082055 40%,transparent 66%)}
-.hero h3 em{font-size:40px}
+.hero .corte{-webkit-line-clamp:1}
 .hero .tx .prazo{font-style:normal;font-weight:600}
 .faixa{display:block;width:calc(100% + 32px);max-width:none;height:90px;object-fit:cover;margin:-12px -14px 8px -18px}
 .ev.com-foto{grid-template-columns:64px 1fr auto}
@@ -206,4 +207,28 @@ a.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;cu
 .fas a{color:#c84bff;text-decoration:underline}
 .own.novo{background:#ffd21f}
 .car{content-visibility:auto;contain-intrinsic-size:auto 175px}
+
+/* Calendário mensal e painel de avisos */
+.cal-caixa{padding:12px 10px 14px;margin-top:4px}
+.cal-cab{display:flex;align-items:center;gap:4px}
+.cal-cab h3{flex:1;margin:0;text-align:center;font:italic 900 19px/1 "Exo 2",sans-serif;text-transform:uppercase}
+.cal-cab .ib{flex:none}
+.link.centro{display:block;margin:4px auto 0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.cal-sem{display:grid;place-items:center;min-height:24px;font-size:12px;color:var(--mut)}
+.dia{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px 0;border:1px solid transparent;border-radius:10px;background:#ffffff0a;color:#fff;font-variant-numeric:tabular-nums}
+.dia b{font:italic 800 16px "Exo 2",sans-serif}
+.dia.hoje{border-color:var(--cy)}
+.atualizacao{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 12px 6px;padding:4px 6px 4px 14px;min-height:52px;border:1px solid var(--yel);border-radius:12px;background:#ffd21f1f;font-size:14px}
+.atualizacao .btn{flex:none}
+.dia.faixa{background:#b026ff33;border-color:#b026ff55}
+.cal-rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.cal-rodape .fas{margin:0}
+.btn-icone{display:inline-flex;align-items:center;gap:6px}
+.filtro-periodo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:2px 14px;min-height:44px;border:1px solid var(--pur);border-radius:12px;background:#b026ff22;font:italic 700 15px "Exo 2",sans-serif}
+.dia[aria-pressed=true]{background:linear-gradient(160deg,var(--pur),var(--pur2));border-color:var(--pur);box-shadow:0 0 12px #b026ff66}
+.pts{display:flex;gap:3px;height:6px}
+.pts i{width:6px;height:6px;border-radius:50%}
+.avisos{padding:14px;display:grid;gap:8px}
+.avisos>b{font:italic 800 16px "Exo 2",sans-serif;text-transform:uppercase}
 }

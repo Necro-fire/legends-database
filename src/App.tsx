@@ -6,15 +6,16 @@ import { Inicio } from './telas/Inicio';
 import { Noticias } from './telas/Noticias';
 import { Eventos } from './telas/Eventos';
 import { Carros } from './telas/Carros';
-import { Planner } from './telas/Planner';
+import { Interesses } from './telas/Interesses';
 import { Menu } from './telas/Menu';
+import { aplicarAtualizacao, useNovaVersao } from './lib/atualizacao';
 
 const TELAS = [
   { id: 'inicio', nome: 'Início', Tela: Inicio, icone: <path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /> },
   { id: 'noticias', nome: 'Notícias', Tela: Noticias, icone: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h8M8 17h5" /></> },
   { id: 'eventos', nome: 'Eventos', Tela: Eventos, icone: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></> },
   { id: 'carros', nome: 'Carros', Tela: Carros, icone: <><path d="M3 15l2-5c.5-1.3 1.5-2 3-2h8c1.5 0 2.5.7 3 2l2 5v3H3z" /><circle cx="7.5" cy="18" r="1.5" /><circle cx="16.5" cy="18" r="1.5" /></> },
-  { id: 'planner', nome: 'Planner', Tela: Planner, icone: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></> },
+  { id: 'interesses', nome: 'Interesses', Tela: Interesses, icone: <path d="M6 3h12v18l-6-4-6 4z" /> },
 ];
 
 function Gaveta() {
@@ -27,6 +28,17 @@ function Gaveta() {
         <button className="x" id="fecharFolha" aria-label="Fechar" onClick={fecharFolha}>×</button>
         <div id="folhaCorpo" key={aberta?.chave}>{aberta?.conteudo}</div>
       </div>
+    </div>
+  );
+}
+
+/* Aparece sozinho quando uma versão nova do app já foi baixada */
+function AvisoAtualizacao() {
+  if (!useNovaVersao()) return null;
+  return (
+    <div className="atualizacao" role="status">
+      <span>Nova versão do app disponível.</span>
+      <button className="btn" data-acao="atualizarApp" onClick={aplicarAtualizacao}>Atualizar</button>
     </div>
   );
 }
@@ -59,6 +71,7 @@ export function App() {
           <div className="logo disp"><b>LEGENDS</b><span>DATABASE</span></div>
           <button className="ib" aria-label="Buscar carro" data-acao="buscar" onClick={buscar}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></button>
         </header>
+        <AvisoAtualizacao />
         <main id="main" ref={principal}>
           <section key={atual.id} className="view on" id={'v-' + atual.id}><atual.Tela /></section>
         </main>

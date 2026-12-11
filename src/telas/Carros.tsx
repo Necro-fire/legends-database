@@ -1,12 +1,12 @@
-/* Tela de Carros: busca, filtros, ordenação, ficha e cadastro */
+/* Tela de Carros: busca, filtros, ordenação, interesse e ficha (só leitura) */
 import { useDeferredValue, type ReactNode } from 'react';
-import { pegar, remover, salvar } from '../lib/dados';
 import { CLASSES } from '../lib/modelos';
-import { fotoDe, mensagem, semente } from '../lib/util';
+import { interesses, marcado } from '../lib/interesses';
+import { fotoDe, semente } from '../lib/util';
 import type { Carro, Classe, Evolucao } from '../lib/tipos';
-import { abrirFolha, avisar, useDados, useLembrado } from '../componentes/ui';
+import { abrirFolha, useDados, useLembrado } from '../componentes/ui';
 import { Barra, Garagem, Imagem, Vazio } from '../componentes/Pecas';
-import { Formulario } from '../componentes/Formulario';
+import { BotaoInteresse } from '../componentes/Interesse';
 
 const WIKI = 'https://asphalt.fandom.com/wiki/Vehicle_list_(Asphalt_Legends)';
 
@@ -99,66 +99,55 @@ function FichaCarro({ id }: { id: string }) {
       {temAtributos && c.nivel && <p className="fas">Atributos da wiki no nível {c.nivel}.</p>}
       {c.rankMax > 0 && <Info rotulo="Rank inicial → máximo">{ou(c.rankInicial)} → {ou(c.rankMax)}</Info>}
       {c.pecasTotal > 0 && <Info rotulo="Blueprints até o máximo">{c.pecasTotal}{c.chave ? ' + chave' : ''}</Info>}
-      <Info rotulo="Meus blueprints">{c.pecas || '—'}</Info>
-      <Info rotulo="Na garagem">{c.tenho ? 'Sim' : 'Não'}</Info>
       {c.fonte === 'wiki' && <AvisoFas />}
       {c.fonte === 'site' && <p className="fas">Carro anunciado no site oficial; classe e atributos ainda não publicados.</p>}
-      <button className="btn largo" data-acao="alternarGaragem" onClick={() => salvar('carros', { ...c, tenho: !c.tenho }).catch(f => avisar(mensagem(f)))}>
-        {c.tenho ? 'Tirar da garagem' : 'Tenho este carro'}
-      </button>
-      <button className="btn sec largo" data-acao="editarCarro" onClick={() => editarCarro(c.id)}>Editar</button>
+      <BotaoInteresse tipo="carros" id={c.id} />
       {c.evolucao && <EstrelasEPecas e={c.evolucao} total={c.pecasTotal} />}
     </>
   );
 }
 
-export function editarCarro(id?: string, classe: Classe = 'D') {
-  const c = pegar().carros.find(x => x.id === id);
-  abrirFolha(<Formulario
-    titulo={c ? 'Editar carro' : 'Novo carro'}
-    valores={c ? { ...c, ...c.atributos } : { classe, estrelas: 1 }}
-    campos={[
-      { n: 'nome', rotulo: 'Nome', obrigatorio: true },
-      { n: 'classe', rotulo: 'Classe', tipo: 'select', opcoes: Object.keys(CLASSES).map(k => [k, k === '?' ? 'Não sei' : k]), meia: true },
-      { n: 'estrelas', rotulo: 'Estrelas', tipo: 'select', opcoes: [0, 1, 2, 3, 4, 5, 6].map(k => [k, k]), meia: true },
-      { n: 'rank', rotulo: 'Rank', tipo: 'number', meia: true },
-      { n: 'pecas', rotulo: 'Blueprints (ex.: 22/40)', meia: true },
-      { n: 'velocidade', rotulo: 'Velocidade (km/h)', tipo: 'number', meia: true },
-      { n: 'aceleracao', rotulo: 'Aceleração', tipo: 'number', meia: true },
-      { n: 'controle', rotulo: 'Controle', tipo: 'number', meia: true },
-      { n: 'nitro', rotulo: 'Nitro', tipo: 'number', meia: true },
-      { n: 'tenho', rotulo: 'Tenho este carro', tipo: 'checkbox' },
-      { n: 'imagem', rotulo: 'Imagem', tipo: 'imagem' },
-    ]}
-    aoSalvar={({ velocidade, aceleracao, controle, nitro, ...v }) =>
-      salvar('carros', { ...c, ...v, atributos: { velocidade, aceleracao, controle, nitro } })}
-    aoExcluir={c && (() => remover('carros', c.id))}
-  />, { travada: true });
+export const verCarro = (id: string) => abrirFolha(<FichaCarro id={id} />);
+
+export function CartaoCarro({ c }: { c: Carro }) {
+  const interessado = marcado('carros', c.id, useDados());
+  return (
+    <button className="card car" data-acao="verCarro" onClick={() => verCarro(c.id)}>
+      <div className="th">
+        <CapaCarro c={c} />
+        <span className="cls" style={{ background: CLASSES[c.classe] }}>{c.classe}</span>
+        {interessado ? <span className="own">Interesse</span> : c.novo && <span className="own novo">Novo</span>}
+      </div>
+      <h4>{c.nome}</h4>
+      <span className="st"><Estrelas n={c.estrelas} /></span>
+      <span className="rk"><span>Rank {ou(c.rank)}</span><span>{ou(c.atributos.velocidade, ' km/h')}</span></span>
+    </button>
+  );
 }
 
 type Ordem = 'rank' | 'speed' | 'name' | 'new';
 
 export function Carros() {
-  const { carros } = useDados();
+  const banco = useDados();
+  const { carros } = banco;
+  const marcados = new Set(interesses(banco).carros);
   const [classe, setClasse] = useLembrado<Classe | 'all'>('carros.classe', 'all');
   const [busca, setBusca] = useLembrado('carros.busca', '');
-  const [soMeus, setSoMeus] = useLembrado('carros.meus', false);
+  const [soMarcados, setSoMarcados] = useLembrado('carros.meus', false);
   const [ordem, setOrdem] = useLembrado<Ordem>('carros.ordem', 'rank');
   const q = semAcento(useDeferredValue(busca).trim());
 
   const lista = carros
-    .filter(c => (classe === 'all' || c.classe === classe) && (!soMeus || c.tenho) && semAcento(c.nome).includes(q))
+    .filter(c => (classe === 'all' || c.classe === classe) && (!soMarcados || marcados.has(c.id)) && semAcento(c.nome).includes(q))
     .sort((x, y) => ordem === 'name' ? x.nome.localeCompare(y.nome, 'pt-BR')
       : ordem === 'speed' ? y.atributos.velocidade - x.atributos.velocidade
       : ordem === 'new' ? Number(y.novo) - Number(x.novo) || y.rank - x.rank
       : y.rank - x.rank);
-  const novo = () => editarCarro(undefined, classe === 'all' ? 'D' : classe);
 
   return (
     <>
       <div className="cab">
-        <div><h1 className="disp ptitle">Carros</h1><p className="psub" id="cSub">{carros.filter(c => c.tenho).length} de {carros.length} na garagem</p></div>
-        <button className="btn" data-acao="novoCarro" onClick={novo}>+ Carro</button>
+        <div><h1 className="disp ptitle">Carros</h1><p className="psub" id="cSub">{marcados.size} de {carros.length} com interesse</p></div>
       </div>
       <label className="search">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9a3cf" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
@@ -169,30 +158,17 @@ export function Carros() {
           <button key={v} className="f" aria-pressed={v === classe} data-v={v} onClick={() => setClasse(v as Classe | 'all')}>{l}</button>)}
       </div>
       <div className="tools">
-        <label className="tog"><input type="checkbox" id="mine" checked={soMeus} onChange={e => setSoMeus(e.target.checked)} /> Só os que tenho</label>
+        <label className="tog"><input type="checkbox" id="mine" checked={soMarcados} onChange={e => setSoMarcados(e.target.checked)} /> Só os de interesse</label>
         <select id="sort" aria-label="Ordenar" value={ordem} onChange={e => setOrdem(e.target.value as Ordem)}>
           <option value="rank">Maior rank</option><option value="speed">Velocidade</option><option value="name">Nome</option><option value="new">Novos primeiro</option>
         </select>
       </div>
       <div id="fas">{carros.some(c => c.fonte === 'wiki') && <AvisoFas />}</div>
       <div className="cars" id="cars">
-        {lista.map(c => (
-          <button key={c.id} className="card car" data-acao="verCarro" onClick={() => abrirFolha(<FichaCarro id={c.id} />)}>
-            <div className="th">
-              <CapaCarro c={c} />
-              <span className="cls" style={{ background: CLASSES[c.classe] }}>{c.classe}</span>
-              {c.tenho ? <span className="own">Na garagem</span> : c.novo && <span className="own novo">Novo</span>}
-            </div>
-            <h4>{c.nome}</h4>
-            <span className="st"><Estrelas n={c.estrelas} /></span>
-            <span className="rk"><span>Rank {ou(c.rank)}</span><span>{ou(c.atributos.velocidade, ' km/h')}</span></span>
-          </button>
-        ))}
+        {lista.map(c => <CartaoCarro key={c.id} c={c} />)}
         {lista.length === 0 &&
           <div className="cheia">
-            <Vazio texto={carros.length ? 'Nenhum carro encontrado.' : 'Sua garagem está vazia.'}>
-              {!carros.length && <button className="btn" data-acao="novoCarro" onClick={novo}>Cadastrar carro</button>}
-            </Vazio>
+            <Vazio texto={!carros.length ? 'Nenhum carro carregado. Toque em Atualizar dados no menu.' : soMarcados ? 'Nenhum carro marcado como interesse.' : 'Nenhum carro encontrado.'} />
           </div>}
       </div>
     </>

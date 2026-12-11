@@ -5,8 +5,8 @@ import { D, H, data, fotoDe, restante } from '../lib/util';
 import type { Evento, TipoEvento } from '../lib/tipos';
 import { useAgora, useDados } from '../componentes/ui';
 import { Barra, Capa, CapaPadrao, Imagem, Selo, SeloTipo, Vazio, tocavel } from '../componentes/Pecas';
-import { CAPA_DO_TIPO, editarEvento, situacao, verEvento } from './Eventos';
-import { CartaoNoticia, editarNoticia, recentes } from './Noticias';
+import { CAPA_DO_TIPO, situacao, verEvento } from './Eventos';
+import { CartaoNoticia, recentes } from './Noticias';
 
 /* Quem aparece primeiro no banner quando há muita coisa rolando */
 const PRIORIDADE: TipoEvento[] = ['spot', 'gp', 'esp', 'star', 'hunt', 'club', 'tle'];
@@ -60,10 +60,9 @@ export function Inicio() {
           <article className="hero">
             <CapaPadrao nome="paris" />
             <div className="tx">
-              <Selo texto="Comece aqui" cor="#8a22ff" />
-              <h3 className="disp">Sua temporada<em>começa já!</em></h3>
-              <p>{eventos.length ? 'Nenhum evento ativo ou agendado. Cadastre o próximo.' : 'Cadastre seu primeiro evento para ver a contagem regressiva aqui.'}</p>
-              <button className="cta" data-acao="novoEvento" onClick={() => editarEvento()}><span>Cadastrar evento</span></button>
+              <Selo texto="Agenda" cor="#8a22ff" />
+              <h3 className="disp">Nada rolando<em>por enquanto</em></h3>
+              <p>{eventos.length ? 'Nenhum evento ativo ou agendado no momento.' : 'Abra o menu e toque em Atualizar dados para carregar a temporada.'}</p>
             </div>
           </article>}
       </div>
@@ -84,14 +83,14 @@ export function Inicio() {
           </div>
         ))}
         {rolando.length === 0 &&
-          <Vazio texto="Nenhum evento rolando agora."><button className="btn" data-acao="novoEvento" onClick={() => editarEvento()}>Cadastrar evento</button></Vazio>}
+          <Vazio texto="Nenhum evento rolando agora." />}
       </div>
 
       <h2 className="disp">Últimas notícias<span className="ln" /><a href="#noticias">Ver todas <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a></h2>
       <div className="list" id="todayNews">
         {ultimas.map(n => <CartaoNoticia key={n.id} n={n} />)}
         {ultimas.length === 0 &&
-          <Vazio texto="Nenhuma notícia ainda."><button className="btn" data-acao="novaNoticia" onClick={() => editarNoticia()}>Cadastrar notícia</button></Vazio>}
+          <Vazio texto="Nenhuma notícia ainda." />}
       </div>
     </>
   );

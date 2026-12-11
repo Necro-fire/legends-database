@@ -1,6 +1,7 @@
 # Legends Database
 
-App pessoal (PWA) para acompanhar eventos, carros, notícias e metas. O que você cadastra fica só no aparelho.
+App pessoal (PWA) para acompanhar eventos, carros e notícias. É só para leitura: os dados vêm do coletor, e o que você
+faz no app é marcar interesse. As marcas ficam só no aparelho.
 
 Feito com React, Vite, TypeScript e Tailwind, com service worker próprio e dados em IndexedDB.
 
@@ -26,14 +27,13 @@ têm mais de 12 horas.
 | Temporada, eventos, notícias | asphaltlegends.com/news (site oficial) |
 | Carros | asphalt.fandom.com (wiki de fãs, CC BY-SA) |
 
-- O que você alterar no app não é sobrescrito, e o que apagar não volta.
 - Imagens: o coletor grava só o endereço. O celular carrega cada uma da fonte quando ela aparece na tela e guarda
-  para ver sem internet (o que nunca apareceu não fica guardado). A imagem que você enviar em Editar vale mais.
+  para ver sem internet (o que nunca apareceu não fica guardado).
 - Evento sem arte própria no site usa a foto do carro do evento; sem carro identificado, a capa padrão.
-  O cruzamento é feito pelo nome: se vier uma foto errada, troque em Editar.
+  O cruzamento é feito pelo nome.
 - O site não informa o horário dos eventos: o app considera de 00:00 até 23:59.
 - A wiki não tem atributos de todos os carros; os que faltam ficam em branco.
-- Em carros da wiki, rank e estrelas são os **máximos** do carro. Ajuste os seus pelo botão Editar.
+- Em carros da wiki, rank e estrelas são os **máximos** do carro.
 - Na ficha do carro, estrelas, blueprints e custos em créditos vêm da lista de veículos da wiki. A quantidade e o
   preço das peças épicas seguem a regra geral por classe publicada lá. A wiki não informa, para todos os carros,
   quantas peças incomuns e raras são necessárias, por isso o app mostra só o custo delas.
@@ -57,7 +57,12 @@ Se a API falhar, a atualização continua, com aviso, e o que faltou fica em ing
 
 ## Notificações
 
-No app: menu → **Ativar notificações**. Avisa lembretes vencidos e eventos que acabam em menos de 24 h.
+Na aba **Interesses**: toque em **Ligar avisos**. Os avisos são só do que você marcou (botão **Marcar interesse** na
+ficha de evento, carro ou notícia) e das categorias de notícia escolhidas na mesma aba:
+
+- evento marcado a menos de 24 h de começar ou de terminar;
+- carro marcado que a fonte atualizou;
+- notícia nova das categorias escolhidas (a primeira coleta não avisa).
 
 - Com o app aberto, o aviso sai em até 1 minuto.
 - Com o app fechado, depende de o Android acordá-lo. Só funciona com o app instalado, e o intervalo é decidido
@@ -70,7 +75,7 @@ O Android só instala o app se ele for servido por **HTTPS**. Rode `npm run buil
 `dist/` em uma hospedagem de arquivos estáticos (GitHub Pages, Netlify, Cloudflare Pages etc.). Depois abra o
 endereço no Chrome do celular e escolha **Menu ⋮ → Instalar app** (ou **Adicionar à tela inicial**).
 
-A hospedagem recebe só o código e os dados coletados. O que você cadastra não sai do celular.
+A hospedagem recebe só o código e os dados coletados. Suas marcas de interesse não saem do celular.
 
 ## Quando colocar no GitHub
 
@@ -86,8 +91,8 @@ Com tradução, guarde a chave em um *secret* `ANTHROPIC_API_KEY` e defina `TRAD
 
 ## Backup
 
-No app, toque no menu (canto superior esquerdo) → **Exportar backup**. Para restaurar, **Importar backup**
-(substitui tudo o que estiver no aparelho).
+No app, toque no menu (canto superior esquerdo) → **Guardar cópia (backup)**. A cópia guarda seus interesses;
+não há opção de importar, para nada ser substituído por engano.
 
 Os dados pertencem ao endereço onde o app está instalado: se mudar de hospedagem, exporte antes.
 
@@ -103,7 +108,10 @@ Os dados pertencem ao endereço onde o app está instalado: se mudar de hospedag
 | `imagens/` | referência visual |
 
 A versão do cache offline é calculada no build: depois de mudar o código, basta montar e publicar de novo.
-O app instalado troca de versão na segunda vez que for aberto.
+O app instalado procura versão nova ao abrir, ao voltar para ele e a cada 30 minutos. Quando acha, mostra no topo
+um aviso com o botão **Atualizar** (ou use menu → **Procurar atualização do app**). Não precisa apagar e instalar de novo.
+A primeira vez depois desta mudança ainda exige a atualização antiga (abrir o app duas vezes), porque a versão instalada
+no celular ainda não tem esse aviso.
 
 As capas em `public/imagens/` foram recortadas da referência. Se essa arte for de terceiros, não deixe o app num endereço divulgado.
 

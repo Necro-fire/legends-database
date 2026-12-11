@@ -1,5 +1,6 @@
 /* Armazenamento no aparelho (IndexedDB) com cópia em memória que as telas observam.
-   Mesmo banco e mesmas "lojas" da versão anterior, para não perder nada na troca. */
+   Mesmo banco e mesmas "lojas" da versão anterior, para não perder nada na troca.
+   Não há mais edição pelo dono: só a sincronização grava itens, e a marca de interesse. */
 import { LOJAS, normalizar } from './modelos';
 import type { Banco, Config, Loja, Registro } from './tipos';
 
@@ -36,6 +37,11 @@ export async function carregar() {
   }
   const listas = await Promise.all(LOJAS.map(loja => pedido(db!.transaction(loja).objectStore(loja).getAll())));
   mudar(Object.fromEntries(LOJAS.map((loja, i) => [loja, listas[i]])) as unknown as Banco);
+
+  /* Antes, "tenho este carro" marcava a garagem. Agora isso vira interesse, uma única vez. */
+  const naGaragem = estado.carros.filter(c => (c as { tenho?: boolean }).tenho).map(c => c.id);
+  if (!config('interesses') && naGaragem.length)
+    await salvar('config', { id: 'interesses', eventos: [], carros: naGaragem, noticias: [], categorias: [] });
 }
 
 export type Operacao = { loja: Loja; gravar: Registro } | { loja: Loja; apagar: string };
@@ -62,21 +68,7 @@ export async function gravarLote(ops: Operacao[]) {
 
 export async function salvar<L extends Loja>(loja: L, obj: object) {
   const limpo = normalizar(loja, obj);
-  if (!limpo) throw new Error('Preencha os campos obrigatórios.');
+  if (!limpo) throw new Error('Não foi possível salvar.');
   await gravarLote([{ loja, gravar: limpo }]);
   return limpo;
-}
-
-export const remover = (loja: Loja, id: string) => gravarLote([{ loja, apagar: id }]);
-
-/* Apaga tudo e grava o backup numa única transação */
-export async function substituirTudo(novo: Banco) {
-  const tx = db!.transaction(LOJAS, 'readwrite');
-  for (const loja of LOJAS) {
-    const store = tx.objectStore(loja);
-    store.clear();
-    for (const item of novo[loja]) store.put(item);
-  }
-  await concluir(tx);
-  mudar({ ...novo });
 }

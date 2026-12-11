@@ -6,11 +6,11 @@ import * as dados from './lib/dados';
 import * as backup from './lib/backup';
 import { sincronizar } from './lib/sincronizar';
 import { pendentes, verificarAvisos } from './lib/avisos';
+import { iniciarAtualizacoes } from './lib/atualizacao';
 
 const raiz = createRoot(document.getElementById('root')!);
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
-  navigator.serviceWorker.register('sw.js').catch(f => console.error('Sem modo offline:', f));
+if (import.meta.env.PROD) iniciarAtualizacoes().catch(f => console.error('Sem modo offline:', f));
 
 /* Só no build de teste: dá acesso aos dados para os testes automáticos */
 if (import.meta.env.MODE === 'teste') (window as any).__pw = { ...dados, ...backup, sincronizar, pendentes };

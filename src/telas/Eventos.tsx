@@ -1,12 +1,13 @@
-/* Tela de Eventos: temporada, filtro, grupos por data, ficha e cadastro */
-import type { CSSProperties } from 'react';
-import { config, pegar, remover, salvar } from '../lib/dados';
+/* Tela de Eventos: temporada, filtro por tipo, calendário (minimizado, com seleção de período), grupos por data e ficha (só leitura) */
+import { useState, type CSSProperties } from 'react';
+import { config } from '../lib/dados';
 import { TIPOS } from '../lib/modelos';
+import { marcado } from '../lib/interesses';
 import { D, data, diasEntre, fmt, hora, inicioDoDia, paraCampo, restante, fotoDe } from '../lib/util';
 import type { Evento, TipoEvento } from '../lib/tipos';
 import { abrirFolha, useAgora, useDados, useLembrado } from '../componentes/ui';
-import { Barra, Capa, Imagem, SeloTipo, Vazio, tocavel, type NomeCapa } from '../componentes/Pecas';
-import { Formulario } from '../componentes/Formulario';
+import { Barra, Capa, Imagem, Selo, SeloTipo, Vazio, tocavel, type NomeCapa } from '../componentes/Pecas';
+import { BotaoInteresse } from '../componentes/Interesse';
 
 export const CAPA_DO_TIPO: Record<TipoEvento, NomeCapa> = { gp: 'corrida', hunt: 'cidade', spot: 'classeS', star: 'paris', club: 'corrida', esp: 'cidade', tle: 'corrida' };
 
@@ -20,6 +21,24 @@ export const periodo = (e: Evento) => {
   if (e.inicio.endsWith('T00:00') && e.fim.endsWith('T23:59')) return umDia ? dia(a) : `${dia(a)} até ${dia(b)}`;
   return umDia ? `${dia(a)}, ${hora(a)} às ${hora(b)}` : `${dia(a)} ${hora(a)} até ${dia(b)} ${hora(b)}`;
 };
+
+const chaveDia = (d: Date) => paraCampo(d, false);
+const seguinte = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+
+/* Chaves "AAAA-MM-DD" de todos os dias entre duas chaves, inclusive */
+export function diasEntreChaves(de: string, ate: string): string[] {
+  const dias: string[] = [];
+  for (let d = data(de), fim = data(ate); d <= fim; d = seguinte(d)) dias.push(chaveDia(d));
+  return dias;
+}
+
+/* Dias em que o evento acontece. Se o fim cai à meia-noite, o dia seguinte não conta. */
+export function diasDo(e: Evento): string[] {
+  const a = inicioDoDia(data(e.inicio));
+  let b = inicioDoDia(data(e.fim));
+  if (e.fim.endsWith('T00:00') && b > a) b = new Date(b.getFullYear(), b.getMonth(), b.getDate() - 1);
+  return diasEntreChaves(chaveDia(a), chaveDia(b));
+}
 
 function FichaEvento({ id }: { id: string }) {
   const e = useDados().eventos.find(x => x.id === id);
@@ -35,63 +54,16 @@ function FichaEvento({ id }: { id: string }) {
       <p><strong>{s === 'rolando' ? `Termina em ${restante(b - agora)}` : s === 'futuro' ? `Começa em ${restante(a - agora)}` : 'Encerrado'}</strong></p>
       <Barra fracao={(agora - a) / (b - a)} cor={TIPOS[e.tipo][1]} />
       {e.notas && <p className="texto">{e.notas}</p>}
-      <button className="btn largo" data-acao="editarEvento" onClick={() => editarEvento(e.id)}>Editar</button>
+      <BotaoInteresse tipo="eventos" id={e.id} />
     </>
   );
 }
 
 export const verEvento = (id: string) => abrirFolha(<FichaEvento id={id} />);
 
-export function editarEvento(id?: string, tipo: TipoEvento = 'gp') {
-  const e = pegar().eventos.find(x => x.id === id);
-  const agora = new Date();
-  agora.setMinutes(0, 0, 0);
-  abrirFolha(<Formulario
-    titulo={e ? 'Editar evento' : 'Novo evento'}
-    valores={e ?? { tipo, inicio: paraCampo(agora), fim: paraCampo(new Date(agora.getTime() + 2 * D)) }}
-    campos={[
-      { n: 'nome', rotulo: 'Nome', obrigatorio: true },
-      { n: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: Object.entries(TIPOS).map(([k, v]) => [k, v[0]]) },
-      { n: 'inicio', rotulo: 'Começa', tipo: 'datetime-local', obrigatorio: true },
-      { n: 'fim', rotulo: 'Termina', tipo: 'datetime-local', obrigatorio: true },
-      { n: 'notas', rotulo: 'Notas', tipo: 'textarea' },
-      { n: 'imagem', rotulo: 'Imagem', tipo: 'imagem' },
-    ]}
-    aoSalvar={v => {
-      if (!(data(v.fim) > data(v.inicio))) throw new Error('O fim precisa ser depois do começo.');
-      return salvar('eventos', { ...e, ...v });
-    }}
-    aoExcluir={e && (() => remover('eventos', e.id))}
-  />, { travada: true });
-}
-
-export function editarTemporada() {
-  const t = config('temporada');
-  const hoje = new Date();
-  abrirFolha(<Formulario
-    titulo="Temporada"
-    valores={t ?? { inicio: paraCampo(hoje, false), fim: paraCampo(new Date(hoje.getTime() + 30 * D), false) }}
-    campos={[
-      { n: 'nome', rotulo: 'Nome', obrigatorio: true },
-      { n: 'inicio', rotulo: 'Começa', tipo: 'date', obrigatorio: true, meia: true },
-      { n: 'fim', rotulo: 'Termina', tipo: 'date', obrigatorio: true, meia: true },
-    ]}
-    aoSalvar={v => {
-      if (data(v.fim) < data(v.inicio)) throw new Error('O fim não pode ser antes do começo.');
-      return salvar('config', { ...v, id: 'temporada' });
-    }}
-    aoExcluir={t && (() => remover('config', 'temporada'))}
-  />, { travada: true });
-}
-
 function CartaoTemporada({ eventos, agora }: { eventos: Evento[]; agora: number }) {
   const t = config('temporada', useDados());
-  if (!t) return (
-    <>
-      <div className="row"><span>Nenhuma temporada definida</span></div>
-      <button className="btn mt-2.5" data-acao="temporada" onClick={editarTemporada}>Definir temporada</button>
-    </>
-  );
+  if (!t) return <div className="row"><span>Temporada ainda não informada pelo site.</span></div>;
   const a = data(t.inicio), b = data(t.fim);
   const total = diasEntre(a, b) + 1, n = diasEntre(a, inicioDoDia(new Date(agora)));
   const partes = Math.min(total, 40), atual = Math.floor(n / total * partes);
@@ -104,19 +76,20 @@ function CartaoTemporada({ eventos, agora }: { eventos: Evento[]; agora: number 
         <span>{eventos.filter(e => situacao(e, agora) === 'rolando').length} rolando agora</span>
         <span>{n < total ? `${total - Math.max(0, n) - 1} dias restantes` : ''}</span>
       </div>
-      <button className="link" data-acao="temporada" onClick={editarTemporada}>Editar temporada</button>
     </>
   );
 }
 
-function Linha({ e, agora }: { e: Evento; agora: number }) {
+export function Linha({ e, agora }: { e: Evento; agora: number }) {
   const a = data(e.inicio);
+  const interessado = marcado('eventos', e.id, useDados());
   return (
     <div className="day">
       <div className={`date ${situacao(e, agora) === 'rolando' ? 'now' : ''}`}><b>{a.getDate()}</b><span>{fmt(a, { month: 'short' })}</span></div>
       <div className="card se toque" style={{ '--c': TIPOS[e.tipo][1] } as CSSProperties} data-acao="verEvento" {...tocavel(() => verEvento(e.id))}>
         <Imagem src={fotoDe(e)} classe="faixa" />
         <SeloTipo tipo={e.tipo} />
+        {interessado && <Selo texto="Interesse" cor="#ffd21f" />}
         <h4>{e.nome}</h4>
         {e.notas && <p className="corte">{e.notas}</p>}
         <p>{periodo(e)}</p>
@@ -125,10 +98,81 @@ function Linha({ e, agora }: { e: Evento; agora: number }) {
   );
 }
 
+/* ---- calendário: semana começa no domingo; o período vai do primeiro ao último dia tocado ---- */
+const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+type Periodo = { de: string; ate: string | null };
+
+interface PropsCalendario { eventos: Evento[]; agora: number; periodo: Periodo | null; escolher: (dia: string) => void; limpar: () => void }
+
+function Calendario({ eventos, agora, periodo, escolher, limpar }: PropsCalendario) {
+  const hoje = new Date(agora);
+  const [mes, setMes] = useState(() => {
+    const base = periodo ? data(periodo.de) : hoje;
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
+  const porDia = new Map<string, Evento[]>();
+  for (const e of eventos) for (const k of diasDo(e)) porDia.set(k, [...(porDia.get(k) ?? []), e]);
+
+  const diasNoMes = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  const celulas: (string | null)[] = [
+    ...Array.from({ length: mes.getDay() }, () => null),
+    ...Array.from({ length: diasNoMes }, (_, i) => chaveDia(new Date(mes.getFullYear(), mes.getMonth(), i + 1))),
+  ];
+  while (celulas.length % 7) celulas.push(null);
+
+  const titulo = fmt(mes, { month: 'long', year: 'numeric' });
+  const tituloMaiusculo = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+  const mesAtual = mes.getTime() === new Date(hoje.getFullYear(), hoje.getMonth(), 1).getTime();
+  const passar = (n: number) => setMes(new Date(mes.getFullYear(), mes.getMonth() + n, 1));
+  const fim = periodo ? periodo.ate ?? periodo.de : null;
+
+  return (
+    <div className="card cal-caixa" id="calendario">
+      <div className="cal-cab">
+        <button className="ib" aria-label="Mês anterior" onClick={() => passar(-1)}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <h3 className="disp">{tituloMaiusculo}</h3>
+        <button className="ib" aria-label="Próximo mês" onClick={() => passar(1)}><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg></button>
+      </div>
+      {!mesAtual && <button className="link centro" onClick={() => setMes(new Date(hoje.getFullYear(), hoje.getMonth(), 1))}>Voltar para hoje</button>}
+      <div className="cal">
+        {SEMANA.map((s, i) => <span key={i} className="cal-sem" aria-hidden="true">{s}</span>)}
+        {celulas.map((k, i) => {
+          if (!k) return <span key={i} />;
+          const doDia = porDia.get(k) ?? [];
+          const tipos = [...new Set(doDia.map(e => e.tipo))];
+          const numero = Number(k.slice(8));
+          const ponta = periodo && (k === periodo.de || k === fim);
+          const dentro = periodo && fim && k > periodo.de && k < fim;
+          return (
+            <button key={k} className={`dia ${k === chaveDia(hoje) ? 'hoje' : ''} ${dentro ? 'faixa' : ''}`} aria-pressed={Boolean(ponta)}
+              aria-label={`${numero} de ${titulo}: ${doDia.length} ${doDia.length === 1 ? 'evento' : 'eventos'}`}
+              onClick={() => escolher(k)}>
+              <b>{numero}</b>
+              <span className="pts">{tipos.slice(0, 4).map(t => <i key={t} style={{ background: TIPOS[t][1] }} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="cal-rodape">
+        <p className="fas" role="status">
+          {!periodo ? 'Toque no primeiro dia do período.' : !periodo.ate ? 'Agora toque no último dia. Toque de novo no mesmo dia para ver só ele.' : 'Período escolhido.'}
+        </p>
+        {periodo && <button className="link" onClick={limpar}>Limpar</button>}
+      </div>
+    </div>
+  );
+}
+
+const IconeCalendario = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>;
+
+const diaCurto = (k: string) => fmt(data(k), { day: 'numeric', month: 'short' });
+
 export function Eventos() {
   const { eventos } = useDados();
   const agora = useAgora(30000);
   const [filtro, setFiltro] = useLembrado<TipoEvento | 'all'>('eventos', 'all');
+  const [aberto, setAberto] = useState(false);
+  const [escolhido, setEscolhido] = useState<Periodo | null>(null);
   const lista = eventos.filter(e => filtro === 'all' || e.tipo === filtro).sort((x, y) => data(x.inicio).getTime() - data(y.inicio).getTime());
   const limite = agora + 7 * D;
   const grupos: [string, (e: Evento) => boolean][] = [
@@ -139,27 +183,63 @@ export function Eventos() {
   const antigos = lista.filter(e => situacao(e, agora) === 'encerrado').reverse();
   const linhas = (itens: Evento[]) => <div className="list">{itens.map(e => <Linha key={e.id} e={e} agora={agora} />)}</div>;
 
+  /* Primeiro toque abre o período, o segundo fecha (na ordem certa) e minimiza o calendário */
+  const escolher = (dia: string) => {
+    if (!escolhido || escolhido.ate) return setEscolhido({ de: dia, ate: null });
+    const [de, ate] = [escolhido.de, dia].sort();
+    setEscolhido({ de, ate });
+    setAberto(false);
+  };
+  const limpar = () => setEscolhido(null);
+
+  const de = escolhido?.de, ate = escolhido ? escolhido.ate ?? escolhido.de : undefined;
+  const porDiaDoPeriodo = de && ate
+    ? diasEntreChaves(de, ate).map(k => [k, lista.filter(e => diasDo(e).includes(k))] as const).filter(([, itens]) => itens.length)
+    : [];
+  const totalNoPeriodo = new Set(porDiaDoPeriodo.flatMap(([, itens]) => itens.map(e => e.id))).size;
+
   return (
     <>
       <div className="cab">
         <div><h1 className="disp ptitle">Eventos</h1><p className="psub">Calendário da temporada</p></div>
-        <button className="btn" data-acao="novoEvento" onClick={() => editarEvento(undefined, filtro === 'all' ? 'gp' : filtro)}>+ Evento</button>
+        <button className={`btn ${aberto ? '' : 'sec'}`} data-acao="calendario" aria-expanded={aberto} aria-controls="calendario" onClick={() => setAberto(!aberto)}>
+          <span className="btn-icone"><IconeCalendario /> Calendário</span>
+        </button>
       </div>
       <div className="card season" id="temporada"><CartaoTemporada eventos={eventos} agora={agora} /></div>
       <div className="chips mt-3.5" id="sChips">
         {[['all', 'Todos'], ...Object.entries(TIPOS).map(([k, v]) => [k, v[0]])].map(([v, l]) =>
           <button key={v} className="f" aria-pressed={v === filtro} data-v={v} onClick={() => setFiltro(v as TipoEvento | 'all')}>{l}</button>)}
       </div>
+      {aberto && <Calendario eventos={lista} agora={agora} periodo={escolhido} escolher={escolher} limpar={limpar} />}
+      {de && ate && (
+        <div className="filtro-periodo" role="status">
+          <span>{de === ate ? diaCurto(de) : `${diaCurto(de)} a ${diaCurto(ate)}`} · {totalNoPeriodo} {totalNoPeriodo === 1 ? 'evento' : 'eventos'}</span>
+          <button className="link" onClick={limpar}>Limpar</button>
+        </div>
+      )}
       <div id="sched">
-        {grupos.map(([titulo, pertence]) => {
-          const itens = lista.filter(pertence);
-          return itens.length > 0 && <div key={titulo}><h2 className="disp">{titulo}<span className="ln" /></h2>{linhas(itens)}</div>;
-        })}
-        {antigos.length > 0 && <details><summary>Encerrados ({antigos.length})</summary>{linhas(antigos)}</details>}
-        {lista.length === 0 &&
-          <Vazio texto={eventos.length ? 'Nenhum evento desse tipo.' : 'Nenhum evento cadastrado ainda.'}>
-            <button className="btn" data-acao="novoEvento" onClick={() => editarEvento()}>Cadastrar evento</button>
-          </Vazio>}
+        {de && ate ? (
+          <>
+            {porDiaDoPeriodo.map(([k, itens]) => (
+              <div key={k}>
+                <h2 className="disp">{fmt(data(k), { weekday: 'long', day: 'numeric', month: 'long' })}<span className="ln" /><small>{itens.length}</small></h2>
+                {linhas(itens)}
+              </div>
+            ))}
+            {porDiaDoPeriodo.length === 0 && <Vazio texto="Nenhum evento nesse período." />}
+          </>
+        ) : (
+          <>
+            {grupos.map(([titulo, pertence]) => {
+              const itens = lista.filter(pertence);
+              return itens.length > 0 && <div key={titulo}><h2 className="disp">{titulo}<span className="ln" /></h2>{linhas(itens)}</div>;
+            })}
+            {antigos.length > 0 && <details><summary>Encerrados ({antigos.length})</summary>{linhas(antigos)}</details>}
+            {lista.length === 0 &&
+              <Vazio texto={eventos.length ? 'Nenhum evento desse tipo.' : 'Nenhum evento carregado. Toque em Atualizar dados no menu.'} />}
+          </>
+        )}
       </div>
     </>
   );

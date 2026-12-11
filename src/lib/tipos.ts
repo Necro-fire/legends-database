@@ -15,18 +15,23 @@ export interface Evolucao {
 }
 export interface Carro {
   id: string; nome: string; classe: Classe; rank: number; estrelas: number; atributos: Atributos;
-  tenho: boolean; pecas: string; imagem: string; foto: string;
+  imagem: string; foto: string;
   rankInicial: number; rankMax: number; pecasTotal: number; chave: boolean; nivel: string; novo: boolean; fonte: string; evolucao?: Evolucao;
 }
-export interface Noticia { id: string; titulo: string; resumo: string; fonte: string; url: string; data: string; categoria: Categoria; salva: boolean; foto?: string }
+export interface Noticia { id: string; titulo: string; resumo: string; fonte: string; url: string; data: string; categoria: Categoria; foto?: string }
+/* Metas e lembretes eram do Planner, que saiu. As lojas continuam no banco, sem uso. */
 export interface Meta { id: string; titulo: string; atual: number; total: number; tipo: TipoMeta }
 export interface Lembrete { id: string; texto: string; quando: string; feito: boolean }
 
 export interface Temporada { id: 'temporada'; nome: string; inicio: string; fim: string }
 export interface Notas { id: 'notas'; texto: string }
 export interface Sync { id: 'sync'; gerado: string; base: Partial<Record<Loja, Record<string, Registro>>> }
-export interface Avisos { id: 'avisos'; ativo: boolean; enviados: string[] }
-export type Config = Temporada | Notas | Sync | Avisos;
+/* Aviso esperando ser mostrado (mudança em item de interesse, notícia nova de categoria escolhida) */
+export interface Novidade { chave: string; titulo: string; corpo: string; destino: string }
+export interface Avisos { id: 'avisos'; ativo: boolean; enviados: string[]; fila: Novidade[] }
+/* O que o dono marcou. Eventos, carros e notícias guardam os ids; categorias são as que geram aviso. */
+export interface Interesses { id: 'interesses'; eventos: string[]; carros: string[]; noticias: string[]; categorias: string[] }
+export type Config = Temporada | Notas | Sync | Avisos | Interesses;
 
 export interface Banco {
   eventos: Evento[]; carros: Carro[]; noticias: Noticia[]; metas: Meta[]; lembretes: Lembrete[]; config: Config[];
