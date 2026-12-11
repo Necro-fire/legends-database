@@ -18,7 +18,7 @@ export interface Carro {
   tenho: boolean; pecas: string; imagem: string; foto: string;
   rankInicial: number; rankMax: number; pecasTotal: number; chave: boolean; nivel: string; novo: boolean; fonte: string; evolucao?: Evolucao;
 }
-export interface Noticia { id: string; titulo: string; resumo: string; fonte: string; url: string; data: string; categoria: Categoria; salva: boolean }
+export interface Noticia { id: string; titulo: string; resumo: string; fonte: string; url: string; data: string; categoria: Categoria; salva: boolean; foto?: string }
 export interface Meta { id: string; titulo: string; atual: number; total: number; tipo: TipoMeta }
 export interface Lembrete { id: string; texto: string; quando: string; feito: boolean }
 

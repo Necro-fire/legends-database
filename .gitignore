@@ -1,6 +1,7 @@
 node_modules/
 # print com a logo do jogo: fica só no computador, não vai para o repositório público
-imagens/
+# (com a barra no começo, vale só para a pasta da raiz, e não para public/imagens/)
+/imagens/
 dist/
 .env
 *.tmp

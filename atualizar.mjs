@@ -446,7 +446,7 @@ export async function atualizar() {
     const t = traducoes.noticias[chaveNoticia(a)];
     return {
       id: `of-nt-${chaveNoticia(a)}`, titulo: t?.titulo ?? a.titulo, resumo: t?.resumo ?? a.resumo,
-      fonte: 'Site oficial', url: SITE + a.caminho, data: `${a.data}T12:00`,
+      fonte: 'Site oficial', url: SITE + a.caminho, data: `${a.data}T12:00`, foto: a.capa,
       categoria: /patch notes/i.test(a.titulo) ? 'Atualizações' : /buff|car/i.test(a.titulo) ? 'Carros' : 'Comunidade',
     };
   });

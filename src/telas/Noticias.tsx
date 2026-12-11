@@ -1,10 +1,10 @@
 /* Tela de Notícias: filtro, salvar, ficha e cadastro */
 import { pegar, remover, salvar } from '../lib/dados';
 import { CATEGORIAS } from '../lib/modelos';
-import { data, haQuanto, mensagem, paraCampo, urlSegura } from '../lib/util';
+import { data, fotoDe, haQuanto, mensagem, paraCampo, urlSegura } from '../lib/util';
 import type { Categoria, Noticia } from '../lib/tipos';
 import { abrirFolha, avisar, useAgora, useDados, useLembrado } from '../componentes/ui';
-import { CapaPadrao, IconeMarcador, IconeRelogio, Selo, Vazio, tocavel, type NomeCapa } from '../componentes/Pecas';
+import { CapaPadrao, IconeMarcador, IconeRelogio, Imagem, Selo, Vazio, tocavel, type NomeCapa } from '../componentes/Pecas';
 import { Formulario } from '../componentes/Formulario';
 
 /* Uma imagem fixa por categoria */
@@ -15,7 +15,7 @@ export const recentes = (noticias: Noticia[]) => [...noticias].sort((a, b) => da
 export function CartaoNoticia({ n }: { n: Noticia }) {
   return (
     <article className="card nw toque" data-acao="verNoticia" {...tocavel(() => verNoticia(n.id))}>
-      <div className="th"><CapaPadrao nome={CAPA_DA_CATEGORIA[n.categoria]} /></div>
+      <div className="th"><Imagem src={fotoDe(n)} classe="capa" reserva={<CapaPadrao nome={CAPA_DA_CATEGORIA[n.categoria]} />} /></div>
       <div className="bd">
         <Selo texto={n.categoria} cor={CATEGORIAS[n.categoria]} />
         <h4>{n.titulo}</h4>
@@ -38,7 +38,7 @@ function FichaNoticia({ id }: { id: string }) {
   const url = urlSegura(n.url);
   return (
     <>
-      <div className="th"><CapaPadrao nome={CAPA_DA_CATEGORIA[n.categoria]} /></div>
+      <div className="th"><Imagem src={fotoDe(n)} classe="capa" reserva={<CapaPadrao nome={CAPA_DA_CATEGORIA[n.categoria]} />} /></div>
       <Selo texto={n.categoria} cor={CATEGORIAS[n.categoria]} />
       <h1 className="disp titulo-folha">{n.titulo}</h1>
       <p className="mut">{n.fonte ? n.fonte + ' · ' : ''}{haQuanto(data(n.data))}</p>

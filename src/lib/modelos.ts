@@ -65,7 +65,7 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
     return r.nome ? r : null;
   },
   noticias: o => {
-    const r = { titulo: texto(o.titulo), resumo: texto(o.resumo), fonte: texto(o.fonte), url: urlSegura(texto(o.url)), data: quando(o.data), categoria: um(o.categoria, CATEGORIAS, 'Atualizações'), salva: Boolean(o.salva) };
+    const r = { titulo: texto(o.titulo), resumo: texto(o.resumo), fonte: texto(o.fonte), url: urlSegura(texto(o.url)), data: quando(o.data), categoria: um(o.categoria, CATEGORIAS, 'Atualizações'), salva: Boolean(o.salva), foto: texto(o.foto) };
     return r.titulo && r.data ? r : null;
   },
   metas: o => {
