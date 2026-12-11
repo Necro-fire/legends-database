@@ -119,18 +119,19 @@ async function lerSite() {
   if (!caminhos.length) throw new Error('Nenhuma notícia encontrada; a página oficial pode ter mudado.');
   const artigos = [];
   for (const caminho of caminhos) {
-    const comImagens = linhasDe(marcarImagens(await (await pedir(SITE + caminho)).text()));
+    const html = await (await pedir(SITE + caminho)).text();
+    const comImagens = linhasDe(marcarImagens(html));
     const linhas = comImagens.filter(l => !l.startsWith('§'));
     const i = linhas.findIndex(l => new RegExp(`^${DATA}$`).test(l));
     if (i < 2) { avisos.push(`Notícia sem data reconhecida: ${caminho}`); continue; }
     const [, mes, dia, ano] = linhas[i].match(new RegExp(`^${DATA}$`));
-    artigos.push({ caminho, titulo: linhas[i - 2], data: iso(mes, dia, ano), resumo: linhas.slice(i + 1).find(l => l.length > 60) ?? '', corpo: linhas.slice(i + 1).join('\n').slice(0, 4000), linhas, artes: lerArtes(comImagens) });
+    artigos.push({ caminho, titulo: linhas[i - 2], data: iso(mes, dia, ano), resumo: linhas.slice(i + 1).find(l => l.length > 60) ?? '', corpo: linhas.slice(i + 1).join('\n').slice(0, 4000), linhas, artes: lerArtes(comImagens), capa: html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? '' });
   }
   artigos.sort((a, b) => b.data.localeCompare(a.data));
   const calendarios = artigos.filter(a => a.linhas.includes('SPECIAL EVENTS') && a.linhas.includes('CAR HUNTS'))
     .map(a => {
       const c = lerCalendario(a.linhas);
-      c.eventos.forEach(e => { e.artes = a.artes; });
+      c.eventos.forEach(e => { e.artes = a.artes; e.capa = a.capa; });
       return { ...c, novos: carrosNovos(a.linhas) };
     });
   const atual = calendarios[0];
@@ -352,7 +353,7 @@ function carroDoTitulo(nome, carros) {
     .sort((a, b) => a.nome.length - b.nome.length)[0] ?? null;
 }
 
-/* 1) arte da seção do evento na notícia oficial; 2) foto do carro do evento; 3) nada (o app usa a capa padrão) */
+/* 1) arte da seção do evento na notícia oficial; 2) foto do carro do evento; 3) imagem principal da notícia que lista o evento; 4) nada (o app usa a capa padrão) */
 function fotoDoEvento(e, carros) {
   const nome = cercar(e.nome);
   const secoes = e.artes.filter(a => a.titulo === a.titulo.toUpperCase() && slug(a.titulo));
@@ -362,7 +363,8 @@ function fotoDoEvento(e, carros) {
   if (secao) return secao.imagens[0];
   /* Se o título nomeia um carro sem foto, fica a capa padrão: foto de outro carro enganaria */
   const principal = carroDoTitulo(e.nome, carros);
-  return principal ? principal.foto : doEvento.find(c => c.foto)?.foto ?? '';
+  if (principal) return principal.foto || e.capa || '';
+  return doEvento.find(c => c.foto)?.foto || e.capa || '';
 }
 
 /* ---------- Tradução ---------- */
