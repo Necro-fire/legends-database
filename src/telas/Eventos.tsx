@@ -3,13 +3,14 @@ import { useState, type CSSProperties } from 'react';
 import { config } from '../lib/dados';
 import { TIPOS } from '../lib/modelos';
 import { marcado } from '../lib/interesses';
-import { D, data, diasEntre, fmt, hora, inicioDoDia, paraCampo, restante, fotoDe } from '../lib/util';
-import type { Evento, TipoEvento } from '../lib/tipos';
+import { D, carrosCitados, data, diasEntre, fmt, hora, inicioDoDia, paraCampo, restante, fotoDe } from '../lib/util';
+import type { Carro, Evento, TipoEvento } from '../lib/tipos';
 import { abrirFolha, useAgora, useDados, useLembrado } from '../componentes/ui';
 import { Barra, Capa, Imagem, Selo, SeloTipo, Vazio, tocavel, type NomeCapa } from '../componentes/Pecas';
 import { BotaoInteresse } from '../componentes/Interesse';
+import { CartaoCarro } from './Carros';
 
-export const CAPA_DO_TIPO: Record<TipoEvento, NomeCapa> = { gp: 'corrida', hunt: 'cidade', spot: 'classeS', star: 'paris', club: 'corrida', esp: 'cidade', tle: 'corrida' };
+export const CAPA_DO_TIPO: Record<TipoEvento, NomeCapa> = { gp: 'corrida', hunt: 'cidade', spot: 'classeS', star: 'paris', club: 'corrida', esp: 'cidade', tle: 'corrida', sem: 'corrida' };
 
 export const situacao = (e: Evento, agora = Date.now()) =>
   agora >= data(e.fim).getTime() ? 'encerrado' : agora >= data(e.inicio).getTime() ? 'rolando' : 'futuro';
@@ -41,9 +42,16 @@ export function diasDo(e: Evento): string[] {
 }
 
 function FichaEvento({ id }: { id: string }) {
-  const e = useDados().eventos.find(x => x.id === id);
+  const { eventos, carros } = useDados();
+  const e = eventos.find(x => x.id === id);
   const agora = useAgora(30000);
   if (!e) return null;
+  const porId = new Map(carros.map(c => [c.id, c]));
+  const achar = (ids: string[]) => ids.map(i => porId.get(i)).filter((c): c is Carro => Boolean(c));
+  /* Carros da página do evento na wiki (principal e de suporte). Evento sem página na wiki: casa os nomes citados no texto com a lista de carros */
+  const principal = e.carros?.principal ? achar([e.carros.principal]) : [];
+  const suporte = e.carros ? achar(e.carros.suporte) : carrosCitados(`${e.nome}. ${e.notas}`, carros);
+  const grupos: [string, Carro[]][] = [['Carro principal', principal], [principal.length ? 'Carros de suporte' : 'Carros do evento', suporte]];
   const s = situacao(e, agora), a = data(e.inicio).getTime(), b = data(e.fim).getTime();
   return (
     <>
@@ -55,6 +63,11 @@ function FichaEvento({ id }: { id: string }) {
       <Barra fracao={(agora - a) / (b - a)} cor={TIPOS[e.tipo][1]} />
       {e.notas && <p className="texto">{e.notas}</p>}
       <BotaoInteresse tipo="eventos" id={e.id} />
+      {grupos.map(([titulo, lista]) => titulo && lista.length > 0 &&
+        <div key={titulo}>
+          <h2 className="disp">{titulo}</h2>
+          <div className="cars">{lista.map(c => <CartaoCarro key={c.id} c={c} />)}</div>
+        </div>)}
     </>
   );
 }

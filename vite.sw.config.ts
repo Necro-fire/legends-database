@@ -12,7 +12,7 @@ const listar = (pasta: string): string[] => readdirSync(pasta).flatMap(nome => {
 
 export default defineConfig(() => {
   const arquivos = listar(saida).map(c => relative(saida, c).replaceAll('\\', '/'))
-    .filter(c => c !== 'sw.js' && !c.startsWith('dados/')).sort();
+    .filter(c => c !== 'sw.js' && !c.startsWith('dados/') && !c.startsWith('trilha-livre/')).sort();
   const hash = createHash('sha256');
   for (const a of arquivos) hash.update(a).update(readFileSync(join(saida, a)));
   return {

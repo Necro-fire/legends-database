@@ -8,6 +8,8 @@ import { Eventos } from './telas/Eventos';
 import { Carros } from './telas/Carros';
 import { Interesses } from './telas/Interesses';
 import { Menu } from './telas/Menu';
+import { IconeMusica, Musica } from './componentes/Musica';
+import { useMusica } from './lib/musica';
 import { aplicarAtualizacao, useNovaVersao } from './lib/atualizacao';
 
 const TELAS = [
@@ -52,6 +54,7 @@ export function App() {
   const hash = useHash();
   const atual = TELAS.find(t => t.id === hash) ?? TELAS[0];
   const principal = useRef<HTMLElement>(null);
+  const musica = useMusica();
 
   useEffect(() => {
     fecharFolha();
@@ -69,7 +72,10 @@ export function App() {
         <header>
           <button className="ib" aria-label="Menu" data-acao="menu" onClick={() => abrirFolha(<Menu />)}><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
           <div className="logo disp"><b>LEGENDS</b><span>DATABASE</span></div>
-          <button className="ib" aria-label="Buscar carro" data-acao="buscar" onClick={buscar}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></button>
+          <div className="dir">
+            <button className={`ib ${musica.tocando ? 'som' : ''}`} aria-label="Música de fundo" data-acao="musica" onClick={() => abrirFolha(<><h1 className="disp titulo-folha">Música</h1><Musica /></>)}><IconeMusica /></button>
+            <button className="ib" aria-label="Buscar carro" data-acao="buscar" onClick={buscar}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></button>
+          </div>
         </header>
         <AvisoAtualizacao />
         <main id="main" ref={principal}>

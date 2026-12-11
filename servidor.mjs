@@ -8,7 +8,7 @@ const RAIZ = fileURLToPath(new URL('./dist', import.meta.url));
 /* Os dados vêm de public/, para uma atualização valer sem refazer o build */
 const DADOS = fileURLToPath(new URL('./public/dados', import.meta.url));
 const PORTA = Number(process.env.PORTA) || 8123;
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 
 if (!await stat(join(RAIZ, 'index.html')).catch(() => false)) {
   console.error('O app ainda não foi montado. Rode: npm run build');

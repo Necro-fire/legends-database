@@ -57,3 +57,13 @@ export const urlSegura = (s: string): string => {
 
 export const semente = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 export const mensagem = (f: unknown) => f instanceof Error ? f.message : 'Algo deu errado.';
+
+/* Carros que o texto de um evento cita, na ordem em que aparecem. Mesma regra do coletor (atualizar.mjs):
+   um nome que só é pedaço de outro maior não conta ("Ferrari F80" dentro de "Ferrari F80 Spider"). */
+const chave = (s: string) => `-${s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-`;
+export function carrosCitados<T extends { nome: string }>(texto: string, carros: T[]): T[] {
+  const t = chave(texto);
+  const achados = carros.map(c => ({ c, i: t.indexOf(chave(c.nome)), n: chave(c.nome).length })).filter(x => x.n > 2 && x.i >= 0);
+  return achados.filter(x => !achados.some(y => y.n > x.n && y.i <= x.i && y.i + y.n >= x.i + x.n))
+    .sort((a, b) => a.i - b.i).map(x => x.c);
+}

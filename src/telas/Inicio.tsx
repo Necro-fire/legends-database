@@ -9,7 +9,7 @@ import { CAPA_DO_TIPO, situacao, verEvento } from './Eventos';
 import { CartaoNoticia, recentes } from './Noticias';
 
 /* Quem aparece primeiro no banner quando há muita coisa rolando */
-const PRIORIDADE: TipoEvento[] = ['spot', 'gp', 'esp', 'star', 'hunt', 'club', 'tle'];
+const PRIORIDADE: TipoEvento[] = ['spot', 'gp', 'esp', 'star', 'hunt', 'club', 'tle', 'sem'];
 
 function Contagem({ alvo }: { alvo: number }) {
   const ms = Math.max(0, alvo - useAgora(1000));
