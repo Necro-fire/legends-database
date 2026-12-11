@@ -129,3 +129,8 @@ no celular ainda não tem esse aviso.
 As capas em `public/imagens/` foram recortadas da referência. Se essa arte for de terceiros, não deixe o app num endereço divulgado.
 
 Fontes Exo 2 e Saira: SIL Open Font License 1.1.
+
+## Vídeo de abertura
+- O vídeo fica em `public/abertura/abertura.mp4` (5 s, vertical). Toca uma vez ao abrir o app, com botão "Pular"; a música de fundo começa quando ele acaba.
+- O vídeo sempre toca com som: se o Android bloquear o som automático, aparece "Toque para começar" e o vídeo só roda depois do toque. Fica fora do cache offline, como a trilha: sem internet, o app pula a abertura.
+- Para trocar o vídeo, substitua o arquivo mantendo o nome e rode `npm run build`.

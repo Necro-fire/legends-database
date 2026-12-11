@@ -9,7 +9,8 @@ import { Carros } from './telas/Carros';
 import { Interesses } from './telas/Interesses';
 import { Menu } from './telas/Menu';
 import { IconeMusica, Musica } from './componentes/Musica';
-import { useMusica } from './lib/musica';
+import { iniciarMusica, useMusica } from './lib/musica';
+import { Abertura } from './componentes/Abertura';
 import { aplicarAtualizacao, useNovaVersao } from './lib/atualizacao';
 
 const TELAS = [
@@ -90,6 +91,7 @@ export function App() {
         </nav>
         <Gaveta />
         <AvisoRapido />
+        <Abertura onFim={iniciarMusica} />
       </div>
       <DefinicoesSvg />
     </div>

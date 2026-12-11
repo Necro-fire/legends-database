@@ -7,7 +7,6 @@ import * as backup from './lib/backup';
 import { sincronizar } from './lib/sincronizar';
 import { pendentes, verificarAvisos } from './lib/avisos';
 import { iniciarAtualizacoes } from './lib/atualizacao';
-import { iniciarMusica } from './lib/musica';
 
 const raiz = createRoot(document.getElementById('root')!);
 
@@ -24,7 +23,6 @@ async function conferirAvisos() {
 try {
   await dados.carregar();
   raiz.render(<App />);
-  iniciarMusica();
   navigator.storage?.persist?.();
   sincronizar()
     .then(r => { if (r && r.novos + r.atualizados) avisar(`Dados carregados: ${r.novos} novos, ${r.atualizados} atualizados`); })

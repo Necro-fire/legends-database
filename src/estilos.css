@@ -247,3 +247,10 @@ a.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;cu
 .volume{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .volume b{color:#fff}
 .volume input{width:100%;min-height:44px;accent-color:var(--pur)}
+
+/* Vídeo de abertura: cobre o app todo até acabar ou o dono tocar em Pular */
+.abertura{position:absolute;inset:0;z-index:100;background:#000;transition:opacity .4s}
+.abertura.fim{opacity:0;pointer-events:none}
+.abertura video{width:100%;height:100%;object-fit:cover;display:block}
+.abertura .pular{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;min-width:64px}
+.abertura .comecar{position:absolute;left:50%;bottom:18%;translate:-50% 0;min-height:56px;padding:0 28px;font:italic 900 18px "Exo 2",sans-serif;text-transform:uppercase}

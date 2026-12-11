@@ -5,3 +5,5 @@ node_modules/
 dist/
 .env
 *.tmp
+# pasta de trabalho do dono (print com a logo do jogo e o vídeo original): fica só no computador
+/imagens e videos/

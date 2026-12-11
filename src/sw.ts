@@ -39,6 +39,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.pathname.includes('/dados/')) return; // os dados vão sempre à rede
   if (url.pathname.includes('/trilha-livre/')) return; // as músicas são grandes: o navegador cuida delas, sem guardar no cache do app
+  if (url.pathname.includes('/abertura/')) return; // o vídeo de abertura também fica fora do cache do app
   e.respondWith(caches.open(__VERSAO__)
     .then(c => c.match(e.request, { ignoreSearch: true }))
     .then(guardado => guardado ?? fetch(e.request)));
