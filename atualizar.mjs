@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { traducaoLigada, traduzir } from './traduzir.mjs';
 import { lerCarrosDosEventos } from './carrosdoevento.mjs';
 import { lerEventosSemanais } from './eventossemanais.mjs';
+import { lerEventosDaWiki } from './eventosdawiki.mjs';
 import { janelaDoEvento } from './virada.mjs';
 
 const SITE = 'https://asphaltlegends.com';
@@ -80,15 +81,37 @@ const tipoDe = (nome, secao) => {
   return 'esp';
 };
 
+/* "Dec 12 - Dec 15: carros…" : um evento do calendário que na verdade reúne vários, cada um com as próprias datas */
+const PARTE = /([A-Z][a-z]{2}) (\d{1,2}) *[–—-] *([A-Z][a-z]{2}) (\d{1,2}): *(.+)$/;
+const ISO_DE = ms => new Date(ms).toISOString().slice(0, 10);
+
+function separarPartes(e) {
+  const ref = Date.parse(`${e.inicio}T00:00:00Z`);
+  const dia = (mes, d) => [-1, 0, 1].map(k => Date.parse(`${Number(e.inicio.slice(0, 4)) + k}-${String(MESES[mes]).padStart(2, '0')}-${String(d).padStart(2, '0')}T00:00:00Z`))
+    .sort((a, b) => Math.abs(a - ref) - Math.abs(b - ref))[0];
+  const base = e.nome.replace(/\s*TLEs?$/i, '').trim();
+  return e.partes.map((p, i) => {
+    const ini = dia(p.m1, p.d1);
+    let fim = dia(p.m2, p.d2);
+    if (fim < ini) fim += 365 * 864e5;
+    return {
+      nome: `${base} TLE ${i + 1}`, tipo: 'tle', inicio: ISO_DE(ini), fim: ISO_DE(fim), texto: p.carros, ajuste: false, parte: true,
+      notaPt: `Parte ${i + 1} de ${e.partes.length} do ${base}, que o site oficial lista como um evento só. Carros em destaque: ${p.carros}`,
+    };
+  });
+}
+
 function lerCalendario(linhas) {
   const temporada = linhas.map(l => l.match(new RegExp(String.raw`^(.+?) Season runs from ${DATA},? to ${DATA}`))).find(Boolean);
   const eventos = [];
-  let secao = '';
+  let secao = '', ultimo = null;
   for (const linha of linhas) {
     if (/^(SPECIAL EVENTS|TIME LIMITED EVENTS|CAR HUNTS)$/.test(linha)) { secao = linha; continue; }
     if (linha === 'OTHER CHANGES') secao = '';
     if (!secao) continue;
     const m = linha.match(EVENTO);
+    const parte = !m && ultimo && linha.match(PARTE);
+    if (parte) { ultimo.partes.push({ m1: parte[1], d1: parte[2], m2: parte[3], d2: parte[4], carros: parte[5].trim() }); continue; }
     if (!m) {
       if (/^[^:]{3,90}\([^)]*20\d\d/.test(linha)) avisos.push(`Linha de evento não lida: ${linha.slice(0, 90)}`);
       continue;
@@ -103,11 +126,14 @@ function lerCalendario(linhas) {
       ajuste = true;
     }
     const nome = secao === 'CAR HUNTS' ? `Car Hunt: ${nomeBruto.trim()}` : nomeBruto.trim();
-    eventos.push({ nome, tipo: tipoDe(nome, secao), inicio, fim, texto: texto.trim(), ajuste });
+    const primeira = texto.match(new RegExp(PARTE.source));
+    ultimo = { nome, tipo: tipoDe(nome, secao), inicio, fim, texto: texto.trim(), ajuste, partes: [] };
+    if (primeira) ultimo.partes.push({ m1: primeira[1], d1: primeira[2], m2: primeira[3], d2: primeira[4], carros: primeira[5].trim() });
+    eventos.push(ultimo);
   }
   return {
     temporada: temporada && { nome: temporada[1], inicio: iso(temporada[2], temporada[3], temporada[4]), fim: iso(temporada[5], temporada[6], temporada[7]) },
-    eventos,
+    eventos: eventos.flatMap(e => e.partes.length >= 2 ? separarPartes(e) : [e]),
   };
 }
 
@@ -434,20 +460,29 @@ export async function atualizar() {
   /* Carros da temporada que a wiki ainda não listou: só nome e arte, sem inventar classe nem atributos */
   for (const [chave, nome] of novos) carros.push({ id: id(`wk-${chave}`), nome, classe: '?', atributos: {}, foto: arteDoCarro.get(chave) ?? '', novo: true, fonte: 'site' });
 
-  const eventos = site.eventos.map(e => {
-    const nota = traducoes.eventos[slug(e.nome)] ?? traducoes.textos?.[e.texto] ?? e.texto;
+  /* Eventos que a wiki lista e o site oficial não: o site vale, a wiki só completa (ver eventosdawiki.mjs) */
+  const extras = await lerEventosDaWiki({ consultar, temporada: site.temporada, eventosDoSite: site.eventos, avisos });
+  const capa = site.eventos[0]?.capa ?? '';
+  const todos = [...site.eventos, ...extras.eventos.map(e => ({ ...e, artes: [], capa }))];
+
+  const eventos = todos.map(e => {
+    const nota = e.notaPt ?? (e.deWiki ? '' : traducoes.eventos[slug(e.nome)] ?? traducoes.textos?.[e.texto] ?? e.texto);
     const ajuste = e.ajuste ? ' O site traz o ano de início errado; ajustei.' : '';
+    const origem = e.deWiki
+      ? `Evento listado só pela Asphalt Wiki (fãs); o site oficial não o traz.${e.reprise ? ' Reprise.' : ''} Datas da wiki, que não informa o horário. Horário de Brasília (6h) pela mesma regra dos outros eventos.`
+      : 'Datas do site oficial, que não informa o horário. Horário de Brasília (6h) segundo a Asphalt Wiki.';
     return {
-      id: id(`of-ev-${slug(e.nome)}-${e.inicio.slice(0, 7)}`), nome: e.nome, tipo: e.tipo,
+      id: id(`of-${e.deWiki ? 'wk' : 'ev'}-${slug(e.nome)}-${e.deWiki ? e.inicio : e.inicio.slice(0, 7)}`), nome: e.nome, tipo: e.tipo,
       ...janelaDoEvento(e.nome, e.inicio, e.fim),
-      notas: `${nota}${ajuste}\nDatas do site oficial, que não informa o horário. Horário de Brasília (6h) segundo a Asphalt Wiki.`.trim(),
+      notas: `${nota}${ajuste}\n${origem}`.trim(),
       foto: fotoDoEvento(e, carros),
+      ...(e.pagina && { pagina: e.pagina }),
     };
   });
 
   /* Carros principal e de suporte de cada evento, da página do evento na wiki. Sem página ou sem lista, o evento fica sem o campo */
   const carrosDosEventos = await lerCarrosDosEventos({ consultar, temporada: site.temporada.nome, eventos, carros, avisos });
-  for (const e of eventos) if (carrosDosEventos.has(e.id)) e.carros = carrosDosEventos.get(e.id);
+  for (const e of eventos) { if (carrosDosEventos.has(e.id)) Object.assign(e, carrosDosEventos.get(e.id)); delete e.pagina; }
   /* Eventos que se repetem toda semana (não estão no site oficial); já trazem os próprios carros */
   eventos.push(...await lerEventosSemanais({ consultar, temporada: site.temporada, carros, avisos, id }));
 
@@ -470,6 +505,9 @@ export async function atualizar() {
       carrosComFoto: carros.filter(c => c.foto).length,
       eventosComFoto: eventos.filter(e => e.foto).length,
       eventosComCarros: eventos.filter(e => e.carros).length,
+      eventosComRecompensas: eventos.filter(e => e.recompensas).length,
+      eventosSoDaWiki: extras.eventos.length,
+      divergenciasSiteWiki: extras.divergencias,
       avisos,
     },
   };
@@ -484,6 +522,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(`Temporada ${temporada.nome}: ${temporada.inicio} a ${temporada.fim}`);
   console.log(`${resumo.eventos} eventos, ${resumo.noticias} notícias, ${resumo.carros} carros (${resumo.carrosComAtributos} com atributos)`);
   console.log(`Com imagem: ${resumo.eventosComFoto} eventos e ${resumo.carrosComFoto} carros`);
-  console.log(`Eventos com carros da wiki: ${resumo.eventosComCarros}`);
+  console.log(`Eventos só da wiki: ${resumo.eventosSoDaWiki}; datas que divergem entre site e wiki: ${resumo.divergenciasSiteWiki.length}`);
+  resumo.divergenciasSiteWiki.forEach(d => console.log('  Diverge:', d));
+  console.log(`Eventos com carros da wiki: ${resumo.eventosComCarros}; com recompensas por estágio: ${resumo.eventosComRecompensas}`);
   resumo.avisos.forEach(a => console.log('Aviso:', a));
 }

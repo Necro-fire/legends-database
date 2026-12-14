@@ -8,6 +8,7 @@ import type { Carro, Evento, TipoEvento } from '../lib/tipos';
 import { abrirFolha, useAgora, useDados, useLembrado } from '../componentes/ui';
 import { Barra, Capa, Imagem, Selo, SeloTipo, Vazio, tocavel, type NomeCapa } from '../componentes/Pecas';
 import { BotaoInteresse } from '../componentes/Interesse';
+import { RecompensasDoEvento } from '../componentes/Recompensas';
 import { CartaoCarro } from './Carros';
 
 export const CAPA_DO_TIPO: Record<TipoEvento, NomeCapa> = { gp: 'corrida', hunt: 'cidade', spot: 'classeS', star: 'paris', club: 'corrida', esp: 'cidade', tle: 'corrida', sem: 'corrida' };
@@ -68,6 +69,7 @@ function FichaEvento({ id }: { id: string }) {
           <h2 className="disp">{titulo}</h2>
           <div className="cars">{lista.map(c => <CartaoCarro key={c.id} c={c} />)}</div>
         </div>)}
+      {e.recompensas && <RecompensasDoEvento r={e.recompensas} />}
     </>
   );
 }

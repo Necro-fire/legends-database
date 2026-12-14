@@ -1,11 +1,11 @@
 /* Tela de Carros: busca, filtros, ordenação, interesse e ficha (só leitura) */
-import { useDeferredValue, type ReactNode } from 'react';
+import { useDeferredValue, useState, type ReactNode } from 'react';
 import { CLASSES } from '../lib/modelos';
 import { interesses, marcado } from '../lib/interesses';
 import { fotoDe, semente } from '../lib/util';
 import type { Carro, Classe, Evolucao } from '../lib/tipos';
 import { abrirFolha, useDados, useLembrado } from '../componentes/ui';
-import { Barra, Garagem, Imagem, Vazio } from '../componentes/Pecas';
+import { Barra, Garagem, Imagem, Info, Tabela, Vazio } from '../componentes/Pecas';
 import { BotaoInteresse } from '../componentes/Interesse';
 
 const WIKI = 'https://asphalt.fandom.com/wiki/Vehicle_list_(Asphalt_Legends)';
@@ -22,14 +22,6 @@ const CapaCarro = ({ c }: { c: Carro }) =>
 
 const Atributo = ({ rotulo, v, max }: { rotulo: string; v: number; max: number }) =>
   <div className="stat"><span>{rotulo}</span><Barra fracao={v / max} cor="linear-gradient(90deg,var(--pur2),var(--cy))" /><b>{ou(v)}</b></div>;
-const Info = ({ rotulo, children }: { rotulo: string; children: ReactNode }) =>
-  <div className="row mt-1 text-[15px]"><span>{rotulo}</span><strong className="text-right text-white">{children}</strong></div>;
-
-const Tabela = ({ colunas, linhas }: { colunas: string[]; linhas: ReactNode[][] }) =>
-  <table className="tab">
-    <thead><tr>{colunas.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
-    <tbody>{linhas.map((l, i) => <tr key={i}>{l.map((v, j) => j ? <td key={j}>{v}</td> : <th key={j} scope="row">{v}</th>)}</tr>)}</tbody>
-  </table>;
 
 function EstrelasEPecas({ e, total }: { e: Evolucao; total: number }) {
   const { custos, epicas, troca } = e;
@@ -109,14 +101,81 @@ function FichaCarro({ id }: { id: string }) {
 
 export const verCarro = (id: string) => abrirFolha(<FichaCarro id={id} />);
 
-export function CartaoCarro({ c }: { c: Carro }) {
+/* ---- comparação lado a lado ---- */
+const ORDEM_CLASSE = ['?', 'D', 'C', 'B', 'A', 'S'];
+
+interface LinhaComparacao { rotulo: string; a: number; b: number; texto: (n: number) => string; vence: boolean; diferenca: boolean }
+
+/* Maior é melhor nas linhas com `vence`. Valor 0 = a fonte não traz, então não entra na comparação. */
+export function linhasDaComparacao(x: Carro, y: Carro): LinhaComparacao[] {
+  const num = (n: number) => ou(n);
+  const linha = (rotulo: string, a: number, b: number, texto = num, vence = true, diferenca = true): LinhaComparacao => ({ rotulo, a, b, texto, vence, diferenca });
+  return [
+    linha('Classe', ORDEM_CLASSE.indexOf(x.classe), ORDEM_CLASSE.indexOf(y.classe), n => n > 0 ? ORDEM_CLASSE[n] : '—', true, false),
+    linha('Estrelas', x.estrelas, y.estrelas, n => n ? '★'.repeat(n) : '—'),
+    linha('Rank', x.rank, y.rank),
+    linha('Velocidade (km/h)', x.atributos.velocidade, y.atributos.velocidade),
+    linha('Aceleração', x.atributos.aceleracao, y.atributos.aceleracao),
+    linha('Controle', x.atributos.controle, y.atributos.controle),
+    linha('Nitro', x.atributos.nitro, y.atributos.nitro),
+    linha('Rank máximo', x.rankMax, y.rankMax),
+    /* custo e blueprints não têm "melhor": só mostram se são diferentes */
+    linha('Blueprints até o máximo', x.pecasTotal, y.pecasTotal, num, false),
+    linha('Custo até o máximo (créditos)', x.evolucao?.custos.total ?? 0, y.evolucao?.custos.total ?? 0, num, false),
+  ];
+}
+
+export const quemVence = (l: LinhaComparacao): 'a' | 'b' | null =>
+  l.vence && l.a > 0 && l.b > 0 && l.a !== l.b ? (l.a > l.b ? 'a' : 'b') : null;
+
+function Comparacao({ a, b }: { a: string; b: string }) {
+  const { carros } = useDados();
+  const x = carros.find(c => c.id === a), y = carros.find(c => c.id === b);
+  if (!x || !y) return null;
+  const linhas = linhasDaComparacao(x, y);
+  const vitoriasX = linhas.filter(l => quemVence(l) === 'a').length;
+  const vitoriasY = linhas.filter(l => quemVence(l) === 'b').length;
+  return (
+    <>
+      <h1 className="disp titulo-folha">Comparar carros</h1>
+      <div className="comp">
+        <div className="comp-cab">
+          <span />
+          {[x, y].map(c => <div key={c.id}><div className="th"><CapaCarro c={c} /></div><h4>{c.nome}</h4></div>)}
+        </div>
+        {linhas.map(l => {
+          const v = quemVence(l);
+          const dif = l.a > 0 && l.b > 0 && l.a !== l.b;
+          const celula = (lado: 'a' | 'b') => {
+            const valor = l[lado], outro = l[lado === 'a' ? 'b' : 'a'];
+            return <b className={v === lado ? 'melhor' : ''}>{l.texto(valor)}{v === lado && l.diferenca && <small>+{ou(valor - outro)}</small>}</b>;
+          };
+          return <div key={l.rotulo} className={`comp-linha ${dif ? 'dif' : ''}`}><span>{l.rotulo}</span>{celula('a')}{celula('b')}</div>;
+        })}
+      </div>
+      <p className="fas">
+        {vitoriasX === vitoriasY
+          ? `Empate nos itens comparáveis: ${vitoriasX} para cada.`
+          : `${vitoriasX > vitoriasY ? x.nome : y.nome} leva a melhor: ${Math.max(vitoriasX, vitoriasY)} itens contra ${Math.min(vitoriasX, vitoriasY)}.`}
+        {' '}Em verde, o maior valor; “—” é dado que a fonte ainda não traz. Atributos no nível informado pela wiki.
+      </p>
+      <AvisoFas />
+    </>
+  );
+}
+
+export const compararCarros = (a: string, b: string) => abrirFolha(<Comparacao a={a} b={b} />);
+
+interface Escolha { escolhido: boolean; aoEscolher: () => void }
+
+export function CartaoCarro({ c, escolha }: { c: Carro; escolha?: Escolha }) {
   const interessado = marcado('carros', c.id, useDados());
   return (
-    <button className="card car" data-acao="verCarro" onClick={() => verCarro(c.id)}>
+    <button className={`card car ${escolha?.escolhido ? 'escolhido' : ''}`} data-acao="verCarro" aria-pressed={escolha?.escolhido} onClick={escolha?.aoEscolher ?? (() => verCarro(c.id))}>
       <div className="th">
         <CapaCarro c={c} />
         <span className="cls" style={{ background: CLASSES[c.classe] }}>{c.classe}</span>
-        {interessado ? <span className="own">Interesse</span> : c.novo && <span className="own novo">Novo</span>}
+        {escolha?.escolhido ? <span className="own">Escolhido</span> : interessado ? <span className="own">Interesse</span> : c.novo && <span className="own novo">Novo</span>}
       </div>
       <h4>{c.nome}</h4>
       <span className="st"><Estrelas n={c.estrelas} /></span>
@@ -136,6 +195,16 @@ export function Carros() {
   const [soMarcados, setSoMarcados] = useLembrado('carros.meus', false);
   const [ordem, setOrdem] = useLembrado<Ordem>('carros.ordem', 'rank');
   const q = semAcento(useDeferredValue(busca).trim());
+  /* Modo comparar: o toque escolhe o carro em vez de abrir a ficha. Ao escolher o segundo, a comparação abre. */
+  const [comparando, setComparando] = useState(false);
+  const [escolhidos, setEscolhidos] = useState<string[]>([]);
+  const escolher = (id: string) => {
+    const novos = escolhidos.includes(id) ? escolhidos.filter(x => x !== id) : [...escolhidos.slice(-1), id];
+    setEscolhidos(novos);
+    if (novos.length === 2) compararCarros(novos[0], novos[1]);
+  };
+  const alternarComparar = () => { setComparando(!comparando); setEscolhidos([]); };
+  const nomeDe = (id: string) => carros.find(c => c.id === id)?.nome ?? '';
 
   const lista = carros
     .filter(c => (classe === 'all' || c.classe === classe) && (!soMarcados || marcados.has(c.id)) && semAcento(c.nome).includes(q))
@@ -159,13 +228,17 @@ export function Carros() {
       </div>
       <div className="tools">
         <label className="tog"><input type="checkbox" id="mine" checked={soMarcados} onChange={e => setSoMarcados(e.target.checked)} /> Só os de interesse</label>
+        <button className="f" aria-pressed={comparando} data-acao="comparar" onClick={alternarComparar}>Comparar</button>
         <select id="sort" aria-label="Ordenar" value={ordem} onChange={e => setOrdem(e.target.value as Ordem)}>
           <option value="rank">Maior rank</option><option value="speed">Velocidade</option><option value="name">Nome</option><option value="new">Novos primeiro</option>
         </select>
       </div>
+      {comparando && <p className="fas" role="status">
+        {escolhidos.length === 0 ? 'Toque em dois carros para compará-los.' : `Escolhido: ${nomeDe(escolhidos[0])}. Toque em outro carro para comparar.`}
+      </p>}
       <div id="fas">{carros.some(c => c.fonte === 'wiki') && <AvisoFas />}</div>
       <div className="cars" id="cars">
-        {lista.map(c => <CartaoCarro key={c.id} c={c} />)}
+        {lista.map(c => <CartaoCarro key={c.id} c={c} escolha={comparando ? { escolhido: escolhidos.includes(c.id), aoEscolher: () => escolher(c.id) } : undefined} />)}
         {lista.length === 0 &&
           <div className="cheia">
             <Vazio texto={!carros.length ? 'Nenhum carro carregado. Toque em Atualizar dados no menu.' : soMarcados ? 'Nenhum carro marcado como interesse.' : 'Nenhum carro encontrado.'} />

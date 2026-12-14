@@ -34,6 +34,23 @@ const quando = (v: unknown) => lerData(texto(v)) ? texto(v) : '';
 const um = (v: unknown, opcoes: object, padrao: string) => Object.hasOwn(opcoes, String(v)) ? String(v) : padrao;
 const depois = (a: string, b: string) => lerData(a)!.getTime() - lerData(b)!.getTime();
 
+const lista = (v: unknown): Bruto[] => Array.isArray(v) ? v : [];
+const textos = (v: unknown) => lista(v).map(texto).filter(Boolean).slice(0, 10);
+/* Recompensas do evento: limites nos tamanhos para um dado estranho não pesar no banco; null se nada sobrar */
+const recompensas = (r: Bruto | undefined) => {
+  const fases = lista(r?.fases).slice(0, 40).map(f => ({
+    nome: texto(f?.nome), detalhe: texto(f?.detalhe), somar: Boolean(f?.somar),
+    linhas: lista(f?.linhas).slice(0, 40).map(l => ({
+      quando: texto(l?.quando), vezes: numero(l?.vezes, 0, 1000), premio: texto(l?.premio), nota: texto(l?.nota),
+      bp: numero(l?.bp, 0, 100000), epicas: numero(l?.epicas, 0, 100000),
+    })).filter(l => l.premio),
+  })).filter(f => f.linhas.length);
+  const pacotes = lista(r?.pacotes).slice(0, 10).map(p => ({
+    nome: texto(p?.nome), carros: texto(p?.carros), custo: textos(p?.custo), blueprints: textos(p?.blueprints), taxa: numero(p?.taxa, 0, 100),
+  })).filter(p => p.nome);
+  return fases.length || pacotes.length ? { fases, pacotes } : null;
+};
+
 const numeros = (o: Bruto | undefined, ...campos: string[]) => Object.fromEntries(campos.map(k => [k, numero(o?.[k])]));
 const evolucao = (e: Bruto) => ({
   porEstrela: (e.porEstrela as Bruto[]).slice(0, 6).map(x => ({ ...numeros(x, 'rank', 'cartas', 'velocidade', 'aceleracao', 'controle', 'nitro'), chave: Boolean(x?.chave) })),
@@ -52,6 +69,8 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
       nome: texto(o.nome), tipo: um(o.tipo, TIPOS, 'gp'), inicio: quando(o.inicio), fim: quando(o.fim), notas: texto(o.notas), imagem: imagemSegura(o.imagem), foto: fotoSegura(o.foto),
       /* a chave só existe quando a wiki trouxe os carros, para a sincronização conseguir preencher eventos já salvos */
       ...(o.carros && { carros: { principal: texto(o.carros.principal), suporte: Array.isArray(o.carros.suporte) ? o.carros.suporte.map(texto).filter(Boolean) : [] } }),
+      /* idem para as recompensas */
+      ...(o.recompensas && recompensas(o.recompensas) && { recompensas: recompensas(o.recompensas) }),
     };
     return r.nome && r.inicio && r.fim && depois(r.fim, r.inicio) > 0 ? r : null;
   },
@@ -90,6 +109,7 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
       enviados: Array.isArray(o.enviados) ? o.enviados.map(String).slice(-300) : [],
       fila: Array.isArray(o.fila) ? o.fila.slice(-50).map((f: Bruto) => ({ chave: texto(f?.chave), titulo: texto(f?.titulo), corpo: texto(f?.corpo), destino: texto(f?.destino) })).filter((f: Bruto) => f.chave && f.titulo) : [],
     };
+    if (o.id === 'nuvem') return { enviado: String(o.enviado ?? ''), visto: String(o.visto ?? '') };
     if (o.id === 'musica') return { ativa: o.ativa !== false, volume: o.volume == null ? 0.3 : numero(o.volume, 0, 1) };
     if (o.id === 'interesses') {
       const lista = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(texto).filter(Boolean))] : [];

@@ -5,7 +5,14 @@ export type Classe = 'D' | 'C' | 'B' | 'A' | 'S' | '?';
 
 /* Carros do evento segundo a wiki, como ids da lista de carros; principal vazio = a wiki não diz qual é */
 export interface CarrosDoEvento { principal: string; suporte: string[] }
-export interface Evento { id: string; nome: string; tipo: TipoEvento; inicio: string; fim: string; notas: string; imagem: string; foto: string; carros?: CarrosDoEvento }
+/* Recompensas por estágio, como a wiki publica. A wiki não traz porcentagem de sorteio por estágio:
+   traz o que cada condição dá (e quantas vezes), faixas de posição (Top 1%…) e, em alguns eventos, a taxa de drop de pacotes à venda.
+   `vezes` 0 = a wiki não informa; `bp` e `epicas` são os blueprints e peças épicas da linha, já multiplicados pelas vezes. */
+export interface LinhaRecompensa { quando: string; vezes: number; premio: string; nota: string; bp: number; epicas: number }
+export interface FaseRecompensa { nome: string; detalhe: string; somar: boolean; linhas: LinhaRecompensa[] }
+export interface PacoteDoEvento { nome: string; carros: string; custo: string[]; blueprints: string[]; taxa: number }
+export interface Recompensas { fases: FaseRecompensa[]; pacotes: PacoteDoEvento[] }
+export interface Evento { id: string; nome: string; tipo: TipoEvento; inicio: string; fim: string; notas: string; imagem: string; foto: string; carros?: CarrosDoEvento; recompensas?: Recompensas }
 export interface Atributos { velocidade: number; aceleracao: number; controle: number; nitro: number }
 export interface Estrela extends Atributos { rank: number; cartas: number; chave: boolean }
 /* Valores de estrelas e peças, como a wiki publica; 0 ou '' = a fonte não traz */
@@ -35,7 +42,9 @@ export interface Avisos { id: 'avisos'; ativo: boolean; enviados: string[]; fila
 export interface Interesses { id: 'interesses'; eventos: string[]; carros: string[]; noticias: string[]; categorias: string[] }
 /* Música de fundo: se o dono quer ouvir e em que volume (0 a 1) */
 export interface Musica { id: 'musica'; ativa: boolean; volume: number }
-export type Config = Temporada | Notas | Sync | Avisos | Interesses | Musica;
+/* Estado do backup na nuvem: o que foi enviado por último (para saber o que mudou) e quando a nuvem foi atualizada */
+export interface Nuvem { id: 'nuvem'; enviado: string; visto: string }
+export type Config = Temporada | Notas | Sync | Avisos | Interesses | Musica | Nuvem;
 
 export interface Banco {
   eventos: Evento[]; carros: Carro[]; noticias: Noticia[]; metas: Meta[]; lembretes: Lembrete[]; config: Config[];

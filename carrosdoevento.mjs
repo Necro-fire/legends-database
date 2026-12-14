@@ -3,6 +3,8 @@
 // casamos esses links com os eventos do site oficial e lemos os carros da página do evento.
 // O que a wiki não traz fica de fora: o app mostra só o que foi encontrado.
 
+import { recompensasDaPagina } from './premiosdoevento.mjs';
+
 export const slug = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /* Palavras que se repetem entre eventos e não ajudam a reconhecer qual é qual */
@@ -83,7 +85,7 @@ export async function lerPaginas(consultar, titulos) {
   return paginas;
 }
 
-/* Devolve Map(id do evento -> { principal, suporte }), com ids de carros da lista do coletor ('' quando não se sabe o principal) */
+/* Devolve Map(id do evento -> { carros?: { principal, suporte }, recompensas? }), com ids de carros da lista do coletor ('' quando não se sabe o principal) */
 export async function lerCarrosDosEventos({ consultar, temporada, eventos, carros, avisos }) {
   const resultado = new Map();
   try {
@@ -92,7 +94,7 @@ export async function lerCarrosDosEventos({ consultar, temporada, eventos, carro
     const links = linksDeEventos(atualizacao);
     if (!links.length) throw new Error('não achei a lista de eventos na página da atualização');
 
-    const escolhidas = new Map(eventos.map(e => [e.id, paginaDoEvento(e, links)]).filter(([, alvo]) => alvo));
+    const escolhidas = new Map(eventos.map(e => [e.id, e.pagina || paginaDoEvento(e, links)]).filter(([, alvo]) => alvo));
     const paginas = await lerPaginas(consultar, [...new Set(escolhidas.values())]);
 
     const porNome = new Map(carros.map(c => [slug(c.nome), c.id]));
@@ -106,13 +108,20 @@ export async function lerCarrosDosEventos({ consultar, temporada, eventos, carro
 
     for (const e of eventos) {
       const alvo = escolhidas.get(e.id), texto = alvo && paginas.get(alvo);
-      const achados = texto && carrosDaPagina(texto);
-      if (!achados) continue;
-      /* Sem "main=", o carro que dá nome à página ("Koenigsegg Sadair's Spear (Drive Syndicate)") é o principal */
-      const doTitulo = porNome.get(slug(alvo.replace(/\s*\([^)]*\)$/, ''))) ?? '';
-      const principal = idDe(achados.principal) || doTitulo;
-      const suporte = [...new Set(achados.suporte.map(idDe).filter(Boolean))].filter(id => id !== principal);
-      if (principal || suporte.length) resultado.set(e.id, { principal, suporte });
+      if (!texto) continue;
+      const item = {};
+      const achados = carrosDaPagina(texto);
+      if (achados) {
+        /* Sem "main=", o carro que dá nome à página ("Koenigsegg Sadair's Spear (Drive Syndicate)") é o principal */
+        const doTitulo = porNome.get(slug(alvo.replace(/\s*\([^)]*\)$/, ''))) ?? '';
+        const principal = idDe(achados.principal) || doTitulo;
+        const suporte = [...new Set(achados.suporte.map(idDe).filter(Boolean))].filter(id => id !== principal);
+        if (principal || suporte.length) item.carros = { principal, suporte };
+      }
+      /* Recompensas por estágio, da mesma página (ver premiosdoevento.mjs) */
+      const recompensas = recompensasDaPagina(texto);
+      if (recompensas) item.recompensas = recompensas;
+      if (item.carros || item.recompensas) resultado.set(e.id, item);
     }
     if (semPar.size) avisos.push(`Carros citados nas páginas de evento da wiki que não estão na lista de carros (ficam de fora): ${[...semPar].slice(0, 8).join(', ')}${semPar.size > 8 ? '…' : ''}`);
   } catch (f) {

@@ -109,6 +109,21 @@ não há opção de importar, para nada ser substituído por engano.
 
 Os dados pertencem ao endereço onde o app está instalado: se mudar de hospedagem, exporte antes.
 
+### Backup automático na nuvem (Firebase, grátis)
+
+Guarda só as suas marcas (interesses, categorias de aviso, avisos já enviados, volume da música). Se você apagar o app e
+instalar de novo, elas voltam sozinhas. O banco é aberto (sem login), a pedido do dono: as regras em `firestore.rules`
+só deixam ler e gravar o documento `backup/dono`, sem apagar e sem listar.
+
+1. Em <https://console.firebase.google.com> crie um projeto (pode desligar o Google Analytics).
+2. **Build → Firestore Database → Criar banco de dados** (modo produção, qualquer região).
+3. Aba **Regras**: cole o conteúdo de `firestore.rules` e toque em **Publicar**.
+4. **Configurações do projeto (engrenagem) → Seus apps → Web `</>`**: registre um app e copie `projectId` e `apiKey`.
+5. Cole os dois em `src/lib/firebase.ts`, rode `npm run build` e publique. No app, menu → **Nuvem** mostra a última cópia.
+
+Quem tiver o `projectId` e a `apiKey` (que ficam no código do app) pode sobrescrever o documento. Por isso o app nunca
+envia uma lista vazia por cima de uma cópia que existe, e se os dois lados mudaram junta as marcas em vez de escolher um.
+
 ## Pastas
 
 | Pasta ou arquivo | O que é |

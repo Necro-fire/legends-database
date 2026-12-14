@@ -1,0 +1,17 @@
+rules_version = '2';
+// Cole estas regras em Firebase > Firestore Database > Regras > Publicar.
+// Banco aberto, a pedido do dono (uso de uma pessoa só): sem login, mas só o documento backup/dono,
+// só com os campos esperados e sem apagar. Ninguém consegue listar o banco nem criar outros documentos.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /backup/dono {
+      allow get: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['json', 'atualizado'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 200000
+        && request.resource.data.atualizado is string;
+      allow delete: if false;
+      allow list: if false;
+    }
+  }
+}

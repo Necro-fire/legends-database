@@ -7,6 +7,7 @@ import * as backup from './lib/backup';
 import { sincronizar } from './lib/sincronizar';
 import { pendentes, verificarAvisos } from './lib/avisos';
 import { iniciarAtualizacoes } from './lib/atualizacao';
+import { iniciarNuvem } from './lib/nuvem';
 
 const raiz = createRoot(document.getElementById('root')!);
 
@@ -24,6 +25,7 @@ try {
   await dados.carregar();
   raiz.render(<App />);
   navigator.storage?.persist?.();
+  iniciarNuvem().catch(console.error);
   sincronizar()
     .then(r => { if (r && r.novos + r.atualizados) avisar(`Dados carregados: ${r.novos} novos, ${r.atualizados} atualizados`); })
     .catch(f => { console.error(f); avisar('Não consegui carregar os dados automáticos'); })

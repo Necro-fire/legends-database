@@ -15,6 +15,17 @@ export const Barra = ({ fracao, cor }: { fracao: number; cor: string }) =>
 export const Vazio = ({ texto, children }: { texto: string; children?: ReactNode }) =>
   <div className="empty"><p>{texto}</p>{children}</div>;
 
+/* Linha "rótulo ... valor" das fichas */
+export const Info = ({ rotulo, children }: { rotulo: string; children: ReactNode }) =>
+  <div className="row mt-1 text-[15px]"><span>{rotulo}</span><strong className="text-right text-white">{children}</strong></div>;
+
+/* Tabela das fichas: a primeira coluna é o cabeçalho da linha */
+export const Tabela = ({ colunas, linhas }: { colunas: string[]; linhas: ReactNode[][] }) =>
+  <table className="tab">
+    <thead><tr>{colunas.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
+    <tbody>{linhas.map((l, i) => <tr key={i}>{l.map((v, j) => j ? <td key={j}>{v}</td> : <th key={j} scope="row">{v}</th>)}</tr>)}</tbody>
+  </table>;
+
 /* Propriedades de um cartão que abre ao toque ou pelo teclado */
 export const tocavel = (abrir: () => void) => ({
   role: 'button', tabIndex: 0, onClick: abrir,
