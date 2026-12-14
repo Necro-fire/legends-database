@@ -1,12 +1,17 @@
 /* Tela de Carros: busca, filtros, ordenação, interesse e ficha (só leitura) */
-import { useDeferredValue, useState, type ReactNode } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { CLASSES } from '../lib/modelos';
+import { config } from '../lib/dados';
 import { interesses, marcado, tenho } from '../lib/interesses';
+import { FILTROS_PADRAO, calcularIndices, carrosDaTemporada, filtrar, filtrosAtivos, melhoresPorClasse, textoDaOrdem, type Contexto, type Filtros } from '../lib/buscaCarros';
+import { marcaDe, marcasDe } from '../lib/marcas';
 import { fotoDe, semente } from '../lib/util';
-import type { Carro, Classe, Evolucao } from '../lib/tipos';
+import type { Carro, Evolucao } from '../lib/tipos';
 import { abrirFolha, useDados, useLembrado } from '../componentes/ui';
 import { Barra, Garagem, Imagem, Info, Tabela, Vazio } from '../componentes/Pecas';
 import { BotaoInteresse, BotaoTenho } from '../componentes/Interesse';
+import { Emblema } from '../componentes/Emblema';
+import { PainelBusca } from '../componentes/PainelBusca';
 
 const WIKI = 'https://asphalt.fandom.com/wiki/Vehicle_list_(Asphalt_Legends)';
 
@@ -85,6 +90,7 @@ function FichaCarro({ id }: { id: string }) {
       <div className="th"><CapaCarro c={c} /></div>
       <h1 className="disp titulo-folha">{c.nome}</h1>
       <p className="mut">Classe {c.classe} · <span className="st"><Estrelas n={c.estrelas} /></span> · Rank {ou(c.rank)}</p>
+      <p className="ficha-marca"><Emblema marca={marcaDe(c.nome)} tamanho={30} /><span>{marcaDe(c.nome)}</span></p>
       {temAtributos
         ? <><Atributo rotulo="Velocidade" v={a.velocidade} max={500} /><Atributo rotulo="Aceleração" v={a.aceleracao} max={100} /><Atributo rotulo="Controle" v={a.controle} max={100} /><Atributo rotulo="Nitro" v={a.nitro} max={100} /></>
         : <p className="mut">Atributos ainda não disponíveis.</p>}
@@ -169,7 +175,7 @@ export const compararCarros = (a: string, b: string) => abrirFolha(<Comparacao a
 
 interface Escolha { escolhido: boolean; aoEscolher: () => void }
 
-export function CartaoCarro({ c, escolha }: { c: Carro; escolha?: Escolha }) {
+export function CartaoCarro({ c, escolha, destaque }: { c: Carro; escolha?: Escolha; destaque?: string }) {
   const banco = useDados();
   const interessado = marcado('carros', c.id, banco), meu = tenho(c.id, banco);
   return (
@@ -178,26 +184,23 @@ export function CartaoCarro({ c, escolha }: { c: Carro; escolha?: Escolha }) {
         <CapaCarro c={c} />
         <span className="cls" style={{ background: CLASSES[c.classe] }}>{c.classe}</span>
         {escolha?.escolhido ? <span className="own">Escolhido</span> : meu ? <span className="own">Tenho</span> : interessado ? <span className="own">Interesse</span> : c.novo && <span className="own novo">Novo</span>}
+        <span className="emb-canto"><Emblema marca={marcaDe(c.nome)} tamanho={26} /></span>
       </div>
       <h4>{c.nome}</h4>
       <span className="st"><Estrelas n={c.estrelas} /></span>
-      <span className="rk"><span>Rank {ou(c.rank)}</span><span>{ou(c.atributos.velocidade, ' km/h')}</span></span>
+      <span className="rk"><span>Rank {ou(c.rank)}</span><span>{destaque ?? ou(c.atributos.velocidade, ' km/h')}</span></span>
     </button>
   );
 }
 
-type Ordem = 'rank' | 'speed' | 'name' | 'new';
-
 export function Carros() {
   const banco = useDados();
-  const { carros } = banco;
+  const { carros, eventos } = banco;
   const marcados = new Set(interesses(banco).carros), garagem = new Set(interesses(banco).tenho);
-  const [classe, setClasse] = useLembrado<Classe | 'all'>('carros.classe', 'all');
-  const [busca, setBusca] = useLembrado('carros.busca', '');
-  const [soMarcados, setSoMarcados] = useLembrado('carros.meus', false);
-  const [soTenho, setSoTenho] = useLembrado('carros.tenho', false);
-  const [ordem, setOrdem] = useLembrado<Ordem>('carros.ordem', 'rank');
-  const q = semAcento(useDeferredValue(busca).trim());
+  const temporada = config('temporada', banco)?.nome;
+  const [filtros, setFiltros] = useLembrado<Filtros>('carros.filtros', FILTROS_PADRAO);
+  const mudar = (parte: Partial<Filtros>) => setFiltros({ ...filtros, ...parte });
+  const busca = useDeferredValue(filtros.busca);
   /* Modo comparar: o toque escolhe o carro em vez de abrir a ficha. Ao escolher o segundo, a comparação abre. */
   const [comparando, setComparando] = useState(false);
   const [escolhidos, setEscolhidos] = useState<string[]>([]);
@@ -209,43 +212,39 @@ export function Carros() {
   const alternarComparar = () => { setComparando(!comparando); setEscolhidos([]); };
   const nomeDe = (id: string) => carros.find(c => c.id === id)?.nome ?? '';
 
-  const lista = carros
-    .filter(c => (classe === 'all' || c.classe === classe) && (!soMarcados || marcados.has(c.id)) && (!soTenho || garagem.has(c.id)) && semAcento(c.nome).includes(q))
-    .sort((x, y) => ordem === 'name' ? x.nome.localeCompare(y.nome, 'pt-BR')
-      : ordem === 'speed' ? y.atributos.velocidade - x.atributos.velocidade
-      : ordem === 'new' ? Number(y.novo) - Number(x.novo) || y.rank - x.rank
-      : y.rank - x.rank);
+  /* Tudo o que só muda quando os dados mudam */
+  const base = useMemo(() => {
+    const indices = calcularIndices(carros);
+    const porEstrela: Record<number, number> = {};
+    carros.forEach(c => { if (c.estrelas) porEstrela[c.estrelas] = (porEstrela[c.estrelas] ?? 0) + 1; });
+    return {
+      indices, melhores: melhoresPorClasse(carros, indices), marcas: marcasDe(carros), porEstrela,
+      rankTopo: Math.ceil(Math.max(0, ...carros.map(c => c.rank)) / 50) * 50,
+      velocidadeTopo: Math.ceil(Math.max(0, ...carros.map(c => c.atributos.velocidade)) / 10) * 10,
+    };
+  }, [carros]);
+  const daTemporada = useMemo(() => carrosDaTemporada(eventos, temporada), [eventos, temporada]);
+
+  const contexto: Contexto = { indices: base.indices, melhores: base.melhores, daTemporada, interesses: marcados, garagem };
+  const lista = filtrar(carros, { ...filtros, busca }, contexto);
 
   return (
     <>
       <div className="cab">
         <div><h1 className="disp ptitle">Carros</h1><p className="psub" id="cSub">{marcados.size} de {carros.length} com interesse · {garagem.size} na garagem</p></div>
       </div>
-      <label className="search">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9a3cf" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-        <input id="q" type="search" placeholder="Buscar carro" aria-label="Buscar carro" autoComplete="off" value={busca} onInput={e => setBusca(e.currentTarget.value)} onChange={() => {}} />
-      </label>
-      <div className="chips mt-2.5" id="cChips">
-        {[['all', 'Todas'], ...Object.keys(CLASSES).filter(c => c !== '?').map(c => [c, 'Classe ' + c])].map(([v, l]) =>
-          <button key={v} className="f" aria-pressed={v === classe} data-v={v} onClick={() => setClasse(v as Classe | 'all')}>{l}</button>)}
-      </div>
-      <div className="tools">
-        <label className="tog"><input type="checkbox" id="mine" checked={soMarcados} onChange={e => setSoMarcados(e.target.checked)} /> Só os de interesse</label>
-        <label className="tog"><input type="checkbox" id="tenho" checked={soTenho} onChange={e => setSoTenho(e.target.checked)} /> Só os que tenho</label>
-        <button className="f" aria-pressed={comparando} data-acao="comparar" onClick={alternarComparar}>Comparar</button>
-        <select id="sort" aria-label="Ordenar" value={ordem} onChange={e => setOrdem(e.target.value as Ordem)}>
-          <option value="rank">Maior rank</option><option value="speed">Velocidade</option><option value="name">Nome</option><option value="new">Novos primeiro</option>
-        </select>
-      </div>
+      <PainelBusca f={filtros} mudar={mudar} achados={lista.length} total={carros.length} marcas={base.marcas} porEstrela={base.porEstrela}
+        rankTopo={base.rankTopo} velocidadeTopo={base.velocidadeTopo} temporada={temporada} comparando={comparando} alternarComparar={alternarComparar} />
       {comparando && <p className="fas" role="status">
         {escolhidos.length === 0 ? 'Toque em dois carros para compará-los.' : `Escolhido: ${nomeDe(escolhidos[0])}. Toque em outro carro para comparar.`}
       </p>}
       <div id="fas">{carros.some(c => c.fonte === 'wiki') && <AvisoFas />}</div>
       <div className="cars" id="cars">
-        {lista.map(c => <CartaoCarro key={c.id} c={c} escolha={comparando ? { escolhido: escolhidos.includes(c.id), aoEscolher: () => escolher(c.id) } : undefined} />)}
+        {lista.map(c => <CartaoCarro key={c.id} c={c} destaque={textoDaOrdem(c, filtros.ordem, contexto)}
+          escolha={comparando ? { escolhido: escolhidos.includes(c.id), aoEscolher: () => escolher(c.id) } : undefined} />)}
         {lista.length === 0 &&
           <div className="cheia">
-            <Vazio texto={!carros.length ? 'Nenhum carro carregado. Toque em Atualizar dados no menu.' : soTenho ? 'Nenhum carro marcado como "tenho".' : soMarcados ? 'Nenhum carro marcado como interesse.' : 'Nenhum carro encontrado.'} />
+            <Vazio texto={!carros.length ? 'Nenhum carro carregado. Toque em Atualizar dados no menu.' : filtrosAtivos(filtros) || busca.trim() ? 'Nenhum carro com esses filtros. Tire algum filtro para ver mais.' : 'Nenhum carro encontrado.'} />
           </div>}
       </div>
     </>

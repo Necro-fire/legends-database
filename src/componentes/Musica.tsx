@@ -27,6 +27,7 @@ export function Musica() {
             <button className="btn sec" data-acao="musicaPular" onClick={proxima}>Próxima</button>
           </div>
           {m.ativa && !m.tocando && <p className="mut">Toque em qualquer lugar da tela para a música começar.</p>}
+          <p className="mut">A música para quando você sai do app e volta sozinha quando você retorna.</p>
         </>
       )}
       <label className="volume">

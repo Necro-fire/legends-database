@@ -8,6 +8,9 @@ import { sincronizar } from './lib/sincronizar';
 import { pendentes, verificarAvisos } from './lib/avisos';
 import { iniciarAtualizacoes } from './lib/atualizacao';
 import { iniciarNuvem } from './lib/nuvem';
+import { iniciarSons } from './lib/sons';
+
+iniciarSons();
 
 const raiz = createRoot(document.getElementById('root')!);
 

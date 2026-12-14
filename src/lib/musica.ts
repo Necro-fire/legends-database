@@ -38,6 +38,7 @@ audio.preload = 'auto';
 const ausentes = new Set<number>(); // faixas cujo arquivo não existe ou não abre
 let iniciada = false;
 let esperandoToque = false;
+let faixaSolta = false; // o arquivo foi solto ao sair do app; ao voltar, a faixa é carregada de novo
 let relogioSalvar: ReturnType<typeof setTimeout>;
 
 const gravar = () => {
@@ -68,6 +69,8 @@ function esperarToque() {
 
 function tocar() {
   if (estado.semArquivos) return;
+  /* Fora da tela não toca nada: ao voltar, `voltarAoApp` retoma se o dono quer música. */
+  if (document.hidden) return;
   audio.play().catch(f => {
     /* NotAllowedError: ainda sem toque do dono. AbortError: a faixa foi trocada no meio. */
     if (f?.name === 'NotAllowedError') esperarToque();
@@ -103,9 +106,30 @@ export function definirVolume(v: number) {
 
 /* Botões da tela de bloqueio do Android: só tocar, pausar e pular. Sem barra de tempo, sem voltar faixa. */
 function atualizarSistema() {
-  if (!('mediaSession' in navigator)) return;
+  if (!('mediaSession' in navigator) || document.hidden) return;
   const f = FAIXAS[estado.indice];
   navigator.mediaSession.metadata = new MediaMetadata({ title: f.titulo, artist: f.artista, album: 'Legends Database' });
+}
+
+/* O dono saiu do app (trocou de app, bloqueou a tela, fechou ou o sistema congelou a página): a música para,
+   o arquivo é solto e a notificação de mídia do Android some. A escolha dele (ligada ou não) não muda. */
+function sairDoApp() {
+  if (!iniciada) return;
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load(); // solta o arquivo e a conexão; sem isso o Android pode manter o player na barra de notificações
+  faixaSolta = true;
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.playbackState = 'none';
+    navigator.mediaSession.metadata = null;
+  }
+}
+
+/* Ao voltar, a faixa em que estava recomeça se o dono quer música */
+function voltarAoApp() {
+  if (!iniciada || document.hidden) return;
+  if (faixaSolta) { faixaSolta = false; carregar(estado.indice); }
+  if (estado.ativa && audio.paused) tocar();
 }
 function ligarSistema() {
   if (!('mediaSession' in navigator)) return;
@@ -125,13 +149,18 @@ export function iniciarMusica() {
   audio.volume = volume;
   mudar({ ativa: salvo ? salvo.ativa : true, volume });
 
-  audio.addEventListener('playing', () => mudar({ tocando: true }));
-  audio.addEventListener('pause', () => mudar({ tocando: false }));
+  const sessao = (e: MediaSessionPlaybackState) => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = e; };
+  audio.addEventListener('playing', () => { mudar({ tocando: true }); sessao('playing'); });
+  audio.addEventListener('pause', () => { mudar({ tocando: false }); sessao(document.hidden ? 'none' : 'paused'); });
   audio.addEventListener('ended', proxima);
   audio.addEventListener('error', () => {
     ausentes.add(estado.indice);
     proxima();
   });
   ligarSistema();
+  document.addEventListener('visibilitychange', () => document.hidden ? sairDoApp() : voltarAoApp());
+  addEventListener('pagehide', sairDoApp);
+  addEventListener('freeze', sairDoApp);
+  addEventListener('pageshow', voltarAoApp);
   irPara(0); // sempre começa pela primeira faixa
 }

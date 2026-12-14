@@ -9,6 +9,7 @@ import { verificarAgora } from '../lib/atualizacao';
 import { mensagem, paraCampo } from '../lib/util';
 import { avisar, fecharFolha, useDados } from '../componentes/ui';
 import { Musica } from '../componentes/Musica';
+import { Sons } from '../componentes/Sons';
 
 const CHAVE_COPIA = 'ld.copiaEm';
 const guardouAgora = () => localStorage.setItem(CHAVE_COPIA, new Date().toISOString());
@@ -86,6 +87,7 @@ export function Menu() {
     <>
       <h1 className="disp titulo-folha">Menu</h1>
       <Musica />
+      <Sons />
       <button className="btn largo" onClick={atualizar}>Atualizar dados</button>
       <p className="mut">
         {sync ? `Dados coletados em ${new Date(sync.gerado).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : 'Nenhum dado automático carregado.'}<br />
