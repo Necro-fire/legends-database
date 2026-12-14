@@ -40,8 +40,8 @@ function Avisos() {
       <button className="btn sec largo" aria-pressed={ativo} onClick={alternar}>{ativo ? 'Desligar avisos' : 'Ligar avisos'}</button>
       {erro && <p className="erro" role="alert">{erro}</p>}
       <p className="mut">
-        Avisa quando um evento marcado está a menos de 24 h de começar ou de terminar, quando um carro marcado muda,
-        e quando sai notícia nova das categorias escolhidas. Com o app aberto o aviso sai na hora; fechado, depende de o Android acordá-lo.
+        Avisa quando um evento marcado está a menos de 24 h de começar ou de terminar, quando ele começa e quando termina,
+        quando um carro marcado muda, e quando sai notícia nova das categorias escolhidas. Com o app aberto o aviso sai na hora; fechado, depende de o Android acordá-lo.
       </p>
     </div>
   );
@@ -54,6 +54,7 @@ export function Interesses() {
   const eventos = banco.eventos.filter(e => i.eventos.includes(e.id)).sort((x, y) => data(x.inicio).getTime() - data(y.inicio).getTime());
   const carros = banco.carros.filter(c => i.carros.includes(c.id)).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
   const noticias = recentes(banco.noticias).filter(n => i.noticias.includes(n.id));
+  const garagem = banco.carros.filter(c => i.tenho.includes(c.id)).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
 
   return (
     <>
@@ -76,6 +77,11 @@ export function Interesses() {
       {carros.length
         ? <div className="cars">{carros.map(c => <CartaoCarro key={c.id} c={c} />)}</div>
         : <p className="mut">Nenhum carro marcado.</p>}
+
+      <Titulo texto="Carros que tenho" quantos={garagem.length} />
+      {garagem.length
+        ? <div className="cars">{garagem.map(c => <CartaoCarro key={c.id} c={c} />)}</div>
+        : <p className="mut">Nenhum carro na garagem. Abra um carro e toque em Tenho este carro.</p>}
 
       <Titulo texto="Notícias" quantos={noticias.length} />
       {noticias.length

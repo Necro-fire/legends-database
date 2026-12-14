@@ -1,8 +1,8 @@
 /* Tela de Eventos: temporada, filtro por tipo, calendário (minimizado, com seleção de período), grupos por data e ficha (só leitura) */
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { config } from '../lib/dados';
 import { TIPOS } from '../lib/modelos';
-import { marcado } from '../lib/interesses';
+import { interesses, marcado } from '../lib/interesses';
 import { D, carrosCitados, data, diasEntre, fmt, hora, inicioDoDia, paraCampo, restante, fotoDe } from '../lib/util';
 import type { Carro, Evento, TipoEvento } from '../lib/tipos';
 import { abrirFolha, useAgora, useDados, useLembrado } from '../componentes/ui';
@@ -42,6 +42,24 @@ export function diasDo(e: Evento): string[] {
   return diasEntreChaves(chaveDia(a), chaveDia(b));
 }
 
+/* Dos carros do evento, os que o dono ainda não marcou como "tenho" */
+function CarrosQueFaltam({ lista }: { lista: Carro[] }) {
+  const meus = new Set(interesses(useDados()).tenho);
+  const faltam = lista.filter(c => !meus.has(c.id));
+  return (
+    <div>
+      <h2 className="disp">Carros que faltam</h2>
+      <p className="mut">
+        Você tem {lista.length - faltam.length} de {lista.length}.
+        {meus.size === 0 && ' Toque em "Tenho este carro" na ficha de cada carro para este controle funcionar.'}
+      </p>
+      {faltam.length > 0
+        ? <div className="cars">{faltam.map(c => <CartaoCarro key={c.id} c={c} />)}</div>
+        : <p><strong>Você já tem todos os carros deste evento.</strong></p>}
+    </div>
+  );
+}
+
 function FichaEvento({ id }: { id: string }) {
   const { eventos, carros } = useDados();
   const e = eventos.find(x => x.id === id);
@@ -64,6 +82,7 @@ function FichaEvento({ id }: { id: string }) {
       <Barra fracao={(agora - a) / (b - a)} cor={TIPOS[e.tipo][1]} />
       {e.notas && <p className="texto">{e.notas}</p>}
       <BotaoInteresse tipo="eventos" id={e.id} />
+      {e.carros && principal.length + suporte.length > 0 && <CarrosQueFaltam lista={[...principal, ...suporte]} />}
       {grupos.map(([titulo, lista]) => titulo && lista.length > 0 &&
         <div key={titulo}>
           <h2 className="disp">{titulo}</h2>
@@ -182,6 +201,29 @@ const IconeCalendario = () => <svg width="20" height="20" viewBox="0 0 24 24" fi
 
 const diaCurto = (k: string) => fmt(data(k), { day: 'numeric', month: 'short' });
 
+/* Eventos encerrados, agrupados pela temporada a que pertencem (a mais recente primeiro) */
+function Historico({ eventos, linhas }: { eventos: Evento[]; linhas: (itens: Evento[]) => ReactNode }) {
+  const temporadas = config('temporadas', useDados())?.lista ?? [];
+  const grupos = new Map<string, Evento[]>();
+  for (const e of eventos) grupos.set(e.temporada ?? 'Temporada anterior', [...(grupos.get(e.temporada ?? 'Temporada anterior') ?? []), e]);
+  const recente = (itens: Evento[]) => Math.max(...itens.map(e => data(e.inicio).getTime()));
+  return (
+    <details>
+      <summary>Histórico ({eventos.length})</summary>
+      {[...grupos].sort((a, b) => recente(b[1]) - recente(a[1])).map(([nome, itens]) => {
+        const t = temporadas.find(x => x.nome === nome);
+        return (
+          <div key={nome}>
+            <h2 className="disp">{nome}<span className="ln" /><small>{itens.length}</small></h2>
+            {t && <p className="fas">Temporada de {diaCurto(t.inicio)} a {diaCurto(t.fim)}</p>}
+            {linhas(itens)}
+          </div>
+        );
+      })}
+    </details>
+  );
+}
+
 export function Eventos() {
   const { eventos } = useDados();
   const agora = useAgora(30000);
@@ -250,7 +292,7 @@ export function Eventos() {
               const itens = lista.filter(pertence);
               return itens.length > 0 && <div key={titulo}><h2 className="disp">{titulo}<span className="ln" /></h2>{linhas(itens)}</div>;
             })}
-            {antigos.length > 0 && <details><summary>Encerrados ({antigos.length})</summary>{linhas(antigos)}</details>}
+            {antigos.length > 0 && <Historico eventos={antigos} linhas={linhas} />}
             {lista.length === 0 &&
               <Vazio texto={eventos.length ? 'Nenhum evento desse tipo.' : 'Nenhum evento carregado. Toque em Atualizar dados no menu.'} />}
           </>

@@ -67,6 +67,14 @@ export async function sincronizar({ forcar = false } = {}) {
   for (const loja of ['eventos', 'noticias', 'carros'] as const) for (const item of fonte[loja] ?? []) aplicar(loja, item);
   if (fonte.temporada) aplicar('config', fonte.temporada);
 
+  /* Histórico: guarda cada temporada vista (o site só publica a atual) */
+  if (fonte.temporada?.nome) {
+    const antes = config('temporadas')?.lista ?? [];
+    const { nome, inicio, fim } = fonte.temporada;
+    const lista = normalizar('config', { id: 'temporadas', lista: [...antes.filter(t => t.nome !== nome), { nome, inicio, fim }] });
+    if (lista && !igual(lista, config('temporadas'))) ops.push({ loja: 'config', gravar: lista });
+  }
+
   /* Evento que a fonte renomeou ou cancelou: sai, se o dono não mexeu nele e ainda não acabou */
   for (const [id, anterior] of Object.entries(base.eventos ?? {})) {
     const atual = pegar().eventos.find(x => x.id === id);

@@ -71,6 +71,8 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
       ...(o.carros && { carros: { principal: texto(o.carros.principal), suporte: Array.isArray(o.carros.suporte) ? o.carros.suporte.map(texto).filter(Boolean) : [] } }),
       /* idem para as recompensas */
       ...(o.recompensas && recompensas(o.recompensas) && { recompensas: recompensas(o.recompensas) }),
+      /* temporada a que o evento pertence (histórico) */
+      ...(o.temporada && { temporada: texto(o.temporada) }),
     };
     return r.nome && r.inicio && r.fim && depois(r.fim, r.inicio) > 0 ? r : null;
   },
@@ -109,6 +111,9 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
       enviados: Array.isArray(o.enviados) ? o.enviados.map(String).slice(-300) : [],
       fila: Array.isArray(o.fila) ? o.fila.slice(-50).map((f: Bruto) => ({ chave: texto(f?.chave), titulo: texto(f?.titulo), corpo: texto(f?.corpo), destino: texto(f?.destino) })).filter((f: Bruto) => f.chave && f.titulo) : [],
     };
+    if (o.id === 'temporadas') return {
+      lista: Array.isArray(o.lista) ? o.lista.slice(-40).map((t: Bruto) => ({ nome: texto(t?.nome), inicio: quando(t?.inicio), fim: quando(t?.fim) })).filter((t: Bruto) => t.nome) : [],
+    };
     if (o.id === 'nuvem') return { enviado: String(o.enviado ?? ''), visto: String(o.visto ?? '') };
     if (o.id === 'musica') return { ativa: o.ativa !== false, volume: o.volume == null ? 0.3 : numero(o.volume, 0, 1) };
     if (o.id === 'interesses') {
@@ -116,6 +121,7 @@ const MODELOS: Record<Loja, (o: Bruto) => Bruto | null> = {
       return {
         eventos: lista(o.eventos), carros: lista(o.carros), noticias: lista(o.noticias),
         categorias: Array.isArray(o.categorias) ? o.categorias.map(String).filter(c => Object.hasOwn(CATEGORIAS, c)) : [],
+        tenho: lista(o.tenho),
       };
     }
     if (o.id !== 'temporada') return null;

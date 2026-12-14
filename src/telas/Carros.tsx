@@ -1,12 +1,12 @@
 /* Tela de Carros: busca, filtros, ordenação, interesse e ficha (só leitura) */
 import { useDeferredValue, useState, type ReactNode } from 'react';
 import { CLASSES } from '../lib/modelos';
-import { interesses, marcado } from '../lib/interesses';
+import { interesses, marcado, tenho } from '../lib/interesses';
 import { fotoDe, semente } from '../lib/util';
 import type { Carro, Classe, Evolucao } from '../lib/tipos';
 import { abrirFolha, useDados, useLembrado } from '../componentes/ui';
 import { Barra, Garagem, Imagem, Info, Tabela, Vazio } from '../componentes/Pecas';
-import { BotaoInteresse } from '../componentes/Interesse';
+import { BotaoInteresse, BotaoTenho } from '../componentes/Interesse';
 
 const WIKI = 'https://asphalt.fandom.com/wiki/Vehicle_list_(Asphalt_Legends)';
 
@@ -94,6 +94,7 @@ function FichaCarro({ id }: { id: string }) {
       {c.fonte === 'wiki' && <AvisoFas />}
       {c.fonte === 'site' && <p className="fas">Carro anunciado no site oficial; classe e atributos ainda não publicados.</p>}
       <BotaoInteresse tipo="carros" id={c.id} />
+      <BotaoTenho id={c.id} />
       {c.evolucao && <EstrelasEPecas e={c.evolucao} total={c.pecasTotal} />}
     </>
   );
@@ -169,13 +170,14 @@ export const compararCarros = (a: string, b: string) => abrirFolha(<Comparacao a
 interface Escolha { escolhido: boolean; aoEscolher: () => void }
 
 export function CartaoCarro({ c, escolha }: { c: Carro; escolha?: Escolha }) {
-  const interessado = marcado('carros', c.id, useDados());
+  const banco = useDados();
+  const interessado = marcado('carros', c.id, banco), meu = tenho(c.id, banco);
   return (
     <button className={`card car ${escolha?.escolhido ? 'escolhido' : ''}`} data-acao="verCarro" aria-pressed={escolha?.escolhido} onClick={escolha?.aoEscolher ?? (() => verCarro(c.id))}>
       <div className="th">
         <CapaCarro c={c} />
         <span className="cls" style={{ background: CLASSES[c.classe] }}>{c.classe}</span>
-        {escolha?.escolhido ? <span className="own">Escolhido</span> : interessado ? <span className="own">Interesse</span> : c.novo && <span className="own novo">Novo</span>}
+        {escolha?.escolhido ? <span className="own">Escolhido</span> : meu ? <span className="own">Tenho</span> : interessado ? <span className="own">Interesse</span> : c.novo && <span className="own novo">Novo</span>}
       </div>
       <h4>{c.nome}</h4>
       <span className="st"><Estrelas n={c.estrelas} /></span>
@@ -189,10 +191,11 @@ type Ordem = 'rank' | 'speed' | 'name' | 'new';
 export function Carros() {
   const banco = useDados();
   const { carros } = banco;
-  const marcados = new Set(interesses(banco).carros);
+  const marcados = new Set(interesses(banco).carros), garagem = new Set(interesses(banco).tenho);
   const [classe, setClasse] = useLembrado<Classe | 'all'>('carros.classe', 'all');
   const [busca, setBusca] = useLembrado('carros.busca', '');
   const [soMarcados, setSoMarcados] = useLembrado('carros.meus', false);
+  const [soTenho, setSoTenho] = useLembrado('carros.tenho', false);
   const [ordem, setOrdem] = useLembrado<Ordem>('carros.ordem', 'rank');
   const q = semAcento(useDeferredValue(busca).trim());
   /* Modo comparar: o toque escolhe o carro em vez de abrir a ficha. Ao escolher o segundo, a comparação abre. */
@@ -207,7 +210,7 @@ export function Carros() {
   const nomeDe = (id: string) => carros.find(c => c.id === id)?.nome ?? '';
 
   const lista = carros
-    .filter(c => (classe === 'all' || c.classe === classe) && (!soMarcados || marcados.has(c.id)) && semAcento(c.nome).includes(q))
+    .filter(c => (classe === 'all' || c.classe === classe) && (!soMarcados || marcados.has(c.id)) && (!soTenho || garagem.has(c.id)) && semAcento(c.nome).includes(q))
     .sort((x, y) => ordem === 'name' ? x.nome.localeCompare(y.nome, 'pt-BR')
       : ordem === 'speed' ? y.atributos.velocidade - x.atributos.velocidade
       : ordem === 'new' ? Number(y.novo) - Number(x.novo) || y.rank - x.rank
@@ -216,7 +219,7 @@ export function Carros() {
   return (
     <>
       <div className="cab">
-        <div><h1 className="disp ptitle">Carros</h1><p className="psub" id="cSub">{marcados.size} de {carros.length} com interesse</p></div>
+        <div><h1 className="disp ptitle">Carros</h1><p className="psub" id="cSub">{marcados.size} de {carros.length} com interesse · {garagem.size} na garagem</p></div>
       </div>
       <label className="search">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9a3cf" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
@@ -228,6 +231,7 @@ export function Carros() {
       </div>
       <div className="tools">
         <label className="tog"><input type="checkbox" id="mine" checked={soMarcados} onChange={e => setSoMarcados(e.target.checked)} /> Só os de interesse</label>
+        <label className="tog"><input type="checkbox" id="tenho" checked={soTenho} onChange={e => setSoTenho(e.target.checked)} /> Só os que tenho</label>
         <button className="f" aria-pressed={comparando} data-acao="comparar" onClick={alternarComparar}>Comparar</button>
         <select id="sort" aria-label="Ordenar" value={ordem} onChange={e => setOrdem(e.target.value as Ordem)}>
           <option value="rank">Maior rank</option><option value="speed">Velocidade</option><option value="name">Nome</option><option value="new">Novos primeiro</option>
@@ -241,7 +245,7 @@ export function Carros() {
         {lista.map(c => <CartaoCarro key={c.id} c={c} escolha={comparando ? { escolhido: escolhidos.includes(c.id), aoEscolher: () => escolher(c.id) } : undefined} />)}
         {lista.length === 0 &&
           <div className="cheia">
-            <Vazio texto={!carros.length ? 'Nenhum carro carregado. Toque em Atualizar dados no menu.' : soMarcados ? 'Nenhum carro marcado como interesse.' : 'Nenhum carro encontrado.'} />
+            <Vazio texto={!carros.length ? 'Nenhum carro carregado. Toque em Atualizar dados no menu.' : soTenho ? 'Nenhum carro marcado como "tenho".' : soMarcados ? 'Nenhum carro marcado como interesse.' : 'Nenhum carro encontrado.'} />
           </div>}
       </div>
     </>

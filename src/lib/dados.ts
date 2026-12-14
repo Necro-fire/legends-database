@@ -41,7 +41,7 @@ export async function carregar() {
   /* Antes, "tenho este carro" marcava a garagem. Agora isso vira interesse, uma única vez. */
   const naGaragem = estado.carros.filter(c => (c as { tenho?: boolean }).tenho).map(c => c.id);
   if (!config('interesses') && naGaragem.length)
-    await salvar('config', { id: 'interesses', eventos: [], carros: naGaragem, noticias: [], categorias: [] });
+    await salvar('config', { id: 'interesses', eventos: [], carros: naGaragem, noticias: [], categorias: [], tenho: naGaragem });
 }
 
 export type Operacao = { loja: Loja; gravar: Registro } | { loja: Loja; apagar: string };

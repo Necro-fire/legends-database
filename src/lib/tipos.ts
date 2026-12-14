@@ -12,7 +12,7 @@ export interface LinhaRecompensa { quando: string; vezes: number; premio: string
 export interface FaseRecompensa { nome: string; detalhe: string; somar: boolean; linhas: LinhaRecompensa[] }
 export interface PacoteDoEvento { nome: string; carros: string; custo: string[]; blueprints: string[]; taxa: number }
 export interface Recompensas { fases: FaseRecompensa[]; pacotes: PacoteDoEvento[] }
-export interface Evento { id: string; nome: string; tipo: TipoEvento; inicio: string; fim: string; notas: string; imagem: string; foto: string; carros?: CarrosDoEvento; recompensas?: Recompensas }
+export interface Evento { id: string; nome: string; tipo: TipoEvento; inicio: string; fim: string; notas: string; imagem: string; foto: string; carros?: CarrosDoEvento; recompensas?: Recompensas; temporada?: string }
 export interface Atributos { velocidade: number; aceleracao: number; controle: number; nitro: number }
 export interface Estrela extends Atributos { rank: number; cartas: number; chave: boolean }
 /* Valores de estrelas e peças, como a wiki publica; 0 ou '' = a fonte não traz */
@@ -38,13 +38,15 @@ export interface Sync { id: 'sync'; gerado: string; base: Partial<Record<Loja, R
 /* Aviso esperando ser mostrado (mudança em item de interesse, notícia nova de categoria escolhida) */
 export interface Novidade { chave: string; titulo: string; corpo: string; destino: string }
 export interface Avisos { id: 'avisos'; ativo: boolean; enviados: string[]; fila: Novidade[] }
-/* O que o dono marcou. Eventos, carros e notícias guardam os ids; categorias são as que geram aviso. */
-export interface Interesses { id: 'interesses'; eventos: string[]; carros: string[]; noticias: string[]; categorias: string[] }
+/* O que o dono marcou. Eventos, carros e notícias guardam os ids; categorias são as que geram aviso; `tenho` são os carros que ele tem. */
+export interface Interesses { id: 'interesses'; eventos: string[]; carros: string[]; noticias: string[]; categorias: string[]; tenho: string[] }
+/* Temporadas já vistas (nome e datas), para o histórico; o site só publica a atual */
+export interface Temporadas { id: 'temporadas'; lista: { nome: string; inicio: string; fim: string }[] }
 /* Música de fundo: se o dono quer ouvir e em que volume (0 a 1) */
 export interface Musica { id: 'musica'; ativa: boolean; volume: number }
 /* Estado do backup na nuvem: o que foi enviado por último (para saber o que mudou) e quando a nuvem foi atualizada */
 export interface Nuvem { id: 'nuvem'; enviado: string; visto: string }
-export type Config = Temporada | Notas | Sync | Avisos | Interesses | Musica | Nuvem;
+export type Config = Temporada | Notas | Sync | Avisos | Interesses | Musica | Nuvem | Temporadas;
 
 export interface Banco {
   eventos: Evento[]; carros: Carro[]; noticias: Noticia[]; metas: Meta[]; lembretes: Lembrete[]; config: Config[];

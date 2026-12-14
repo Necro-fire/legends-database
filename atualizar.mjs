@@ -160,7 +160,7 @@ async function lerSite() {
   const calendarios = artigos.filter(a => a.linhas.includes('SPECIAL EVENTS') && a.linhas.includes('CAR HUNTS'))
     .map(a => {
       const c = lerCalendario(a.linhas);
-      c.eventos.forEach(e => { e.artes = a.artes; e.capa = a.capa; });
+      c.eventos.forEach(e => { e.artes = a.artes; e.capa = a.capa; e.temporada = c.temporada?.nome; });
       return { ...c, novos: carrosNovos(a.linhas) };
     });
   const atual = calendarios[0];
@@ -477,6 +477,7 @@ export async function atualizar() {
       notas: `${nota}${ajuste}\n${origem}`.trim(),
       foto: fotoDoEvento(e, carros),
       ...(e.pagina && { pagina: e.pagina }),
+      temporada: e.temporada ?? site.temporada.nome,
     };
   });
 
@@ -484,7 +485,7 @@ export async function atualizar() {
   const carrosDosEventos = await lerCarrosDosEventos({ consultar, temporada: site.temporada.nome, eventos, carros, avisos });
   for (const e of eventos) { if (carrosDosEventos.has(e.id)) Object.assign(e, carrosDosEventos.get(e.id)); delete e.pagina; }
   /* Eventos que se repetem toda semana (não estão no site oficial); já trazem os próprios carros */
-  eventos.push(...await lerEventosSemanais({ consultar, temporada: site.temporada, carros, avisos, id }));
+  eventos.push(...(await lerEventosSemanais({ consultar, temporada: site.temporada, carros, avisos, id })).map(e => ({ ...e, temporada: site.temporada.nome })));
 
   const noticias = site.artigos.map(a => {
     const t = traducoes.noticias[chaveNoticia(a)];
