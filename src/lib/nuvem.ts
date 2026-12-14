@@ -1,4 +1,5 @@
-/* Backup na nuvem das marcas e configurações do dono (Firestore, pela API REST: sem biblioteca extra).
+/* Backup na nuvem das marcas e configurações do dono: arquivo público no GitHub (github.ts) ou, se preferir, Firestore
+   (firebase.ts, pela API REST: sem biblioteca extra). Vale o GitHub quando github.ts estiver preenchido.
    Guarda: interesses (eventos, carros, notícias, categorias), carros que ele tem, avisos já enviados, volume/estado da música
    e o histórico (só nome, tipo e datas dos eventos de temporadas passadas, que o site já não publica).
    Nunca guarda nome, e-mail nem outros dados pessoais, e os dados automáticos atuais (eventos, carros) não precisam de backup.
@@ -12,8 +13,13 @@ import { assinar, config, salvar } from './dados';
 import { aplicar, doAparelho, lerCopia, texto, unir, vazio, type Copia } from './copia';
 import { mensagem } from './util';
 import { FIREBASE } from './firebase';
+import { GITHUB, MENSAGEM_SEM_TOKEN, gravarNoGithub, lerDoGithub, lerToken } from './github';
 
-export const nuvemConfigurada = Boolean(FIREBASE.projectId && FIREBASE.apiKey);
+export const destinoDaNuvem: 'github' | 'firebase' | '' =
+  GITHUB.dono && GITHUB.repositorio ? 'github' : FIREBASE.projectId && FIREBASE.apiKey ? 'firebase' : '';
+export const nuvemConfigurada = destinoDaNuvem !== '';
+/* No GitHub, ler é aberto mas gravar precisa do token guardado no aparelho */
+export const podeGravarNaNuvem = () => destinoDaNuvem !== 'github' || Boolean(lerToken());
 
 const ENDERECO = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/backup/dono?key=${FIREBASE.apiKey}`;
 
@@ -29,6 +35,10 @@ async function pedir(opcoes?: RequestInit) {
 }
 
 async function lerDaNuvem(): Promise<{ json: string; atualizado: string } | null> {
+  if (destinoDaNuvem === 'github') {
+    const json = await lerDoGithub();
+    return json === null ? null : { json, atualizado: new Date().toISOString() };
+  }
   const r = await pedir();
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`A nuvem respondeu com erro ${r.status}.`);
@@ -38,8 +48,11 @@ async function lerDaNuvem(): Promise<{ json: string; atualizado: string } | null
 
 async function enviarParaNuvem(c: Copia) {
   const atualizado = new Date().toISOString();
-  const r = await pedir({ method: 'PATCH', body: JSON.stringify({ fields: { json: { stringValue: texto(c) }, atualizado: { stringValue: atualizado } } }) });
-  if (!r.ok) throw new Error(`Não consegui salvar na nuvem (erro ${r.status}).`);
+  if (destinoDaNuvem === 'github') await gravarNoGithub(JSON.stringify(c, null, 2) + '\n');
+  else {
+    const r = await pedir({ method: 'PATCH', body: JSON.stringify({ fields: { json: { stringValue: texto(c) }, atualizado: { stringValue: atualizado } } }) });
+    if (!r.ok) throw new Error(`Não consegui salvar na nuvem (erro ${r.status}).`);
+  }
   await salvar('config', { id: 'nuvem', enviado: texto(doAparelho()), visto: atualizado });
 }
 
@@ -64,7 +77,7 @@ export async function conciliar(): Promise<Resultado> {
     const remoto = await lerDaNuvem();
     let r: Resultado;
     if (!remoto || !remoto.json) {
-      if (!vazio(local)) await enviarParaNuvem(local);
+      if (!vazio(local)) { if (!podeGravarNaNuvem()) throw new Error(MENSAGEM_SEM_TOKEN); await enviarParaNuvem(local); }
       r = vazio(local) ? 'igual' : 'enviado';
     } else {
       const nuvem = lerCopia(remoto.json);
@@ -72,8 +85,8 @@ export async function conciliar(): Promise<Resultado> {
       const lt = texto(local), nt = texto(nuvem);
       if (lt === nt) { await salvar('config', { id: 'nuvem', enviado: lt, visto: remoto.atualizado }); r = 'igual'; }
       else if (lt === base || (vazio(local) && !base)) { await aplicar(nuvem); await salvar('config', { id: 'nuvem', enviado: texto(doAparelho()), visto: remoto.atualizado }); r = 'restaurado'; }
-      else if (nt === base) { await enviarParaNuvem(local); r = 'enviado'; }
-      else { const junto = unir(local, nuvem); await aplicar(junto); await enviarParaNuvem(doAparelho()); r = 'unido'; }
+      else if (nt === base) { if (!podeGravarNaNuvem()) throw new Error(MENSAGEM_SEM_TOKEN); await enviarParaNuvem(local); r = 'enviado'; }
+      else { const junto = unir(local, nuvem); await aplicar(junto); if (!podeGravarNaNuvem()) throw new Error(MENSAGEM_SEM_TOKEN); await enviarParaNuvem(doAparelho()); r = 'unido'; }
     }
     pronto = true;
     definirErro('');
@@ -88,6 +101,7 @@ let tempo: ReturnType<typeof setTimeout> | undefined;
 function agendarEnvio() {
   if (!pronto || ocupado) return;
   if (texto(doAparelho()) === config('nuvem')?.enviado) return;
+  if (!podeGravarNaNuvem()) { definirErro(MENSAGEM_SEM_TOKEN); return; }
   clearTimeout(tempo);
   tempo = setTimeout(async () => {
     if (ocupado) return;

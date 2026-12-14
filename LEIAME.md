@@ -115,7 +115,23 @@ Apagar o app apaga as marcas do aparelho, então guarde uma cópia antes. O menu
 
 Os dados pertencem ao endereço onde o app está instalado: se mudar de hospedagem, exporte antes.
 
-### Backup automático na nuvem (Firebase, grátis)
+### Backup automático no GitHub (recomendado, grátis)
+
+As marcas são salvas num arquivo público (`marcas.json`) de um repositório só para isso. Cada mudança vira um commit,
+então o histórico fica visível no GitHub. Se você apagar o app e instalar de novo, as marcas voltam sozinhas (ler não precisa de senha).
+
+1. No GitHub, crie um repositório **público e vazio** chamado `legends-dados` (se usar outro nome ou conta, ajuste `src/lib/github.ts`).
+2. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
+   Em *Repository access* escolha **Only select repositories** → `legends-dados`; em *Permissions → Repository permissions*, **Contents: Read and write**.
+3. No app: menu → **Nuvem** → cole o token → **Guardar token e sincronizar**. O token fica só neste aparelho (nunca no código).
+4. Guarde o token no gerenciador de senhas: num app novo, restaurar não precisa dele, mas para salvar de novo sim.
+
+Nunca coloque o token no código nem no repositório do app: ele é público e o GitHub revoga tokens expostos. Com o token limitado
+ao repositório de dados, o pior caso de um vazamento é alguém mexer nas suas marcas, nunca no app.
+
+### Backup automático na nuvem (Firebase, alternativa)
+
+Só vale se `GITHUB.dono` em `src/lib/github.ts` estiver vazio.
 
 Guarda só as suas marcas (interesses, categorias de aviso, avisos já enviados, volume da música). Se você apagar o app e
 instalar de novo, elas voltam sozinhas. O banco é aberto (sem login), a pedido do dono: as regras em `firestore.rules`

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { config } from '../lib/dados';
 import { montarBackup, restaurarBackup } from '../lib/backup';
 import { sincronizar } from '../lib/sincronizar';
-import { conciliar, nuvemConfigurada, useNuvem } from '../lib/nuvem';
+import { conciliar, destinoDaNuvem, nuvemConfigurada, useNuvem } from '../lib/nuvem';
+import { GITHUB, guardarToken, lerToken } from '../lib/github';
 import { verificarAgora } from '../lib/atualizacao';
 import { mensagem, paraCampo } from '../lib/util';
 import { avisar, fecharFolha, useDados } from '../componentes/ui';
@@ -55,6 +56,13 @@ async function salvarNaNuvem() {
   } catch (f) { avisar(mensagem(f)); }
 }
 
+/* O token fica só neste aparelho. Ao colar, já confere com o GitHub e sobe/desce as marcas. */
+async function salvarToken(valor: string, depois: (tem: boolean) => void) {
+  guardarToken(valor);
+  depois(Boolean(lerToken()));
+  if (valor.trim()) await salvarNaNuvem(); else avisar('Token removido deste aparelho');
+}
+
 async function conferirApp() {
   avisar('Procurando versão nova…');
   const r = await verificarAgora();
@@ -67,6 +75,8 @@ export function Menu() {
   const sync = config('sync', banco);
   const erroNuvem = useNuvem();
   const entrada = useRef<HTMLInputElement>(null);
+  const [temToken, setTemToken] = useState(Boolean(lerToken()));
+  const campoToken = useRef<HTMLInputElement>(null);
   const copiaEm = localStorage.getItem(CHAVE_COPIA);
   const copia = config('nuvem', banco)?.visto;
   const [protegido, setProtegido] = useState<boolean>();
@@ -102,7 +112,24 @@ export function Menu() {
           {copia ? ` Última cópia: ${new Date(copia).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ' Ainda não há cópia na nuvem.'}
           {erroNuvem && <><br /><b>Atenção:</b> {erroNuvem}</>}
         </p>
-      </> : <p className="mut">Backup automático na nuvem: desligado (opcional; precisa de um projeto Firebase, passo a passo no LEIAME).</p>}
+        {destinoDaNuvem === 'github' && <>
+          <p className="mut">
+            Salvo no repositório público <b>{GITHUB.dono}/{GITHUB.repositorio}</b> (arquivo {GITHUB.arquivo}); cada mudança vira um commit lá.
+            Para o app gravar, cole abaixo um token do GitHub só desse repositório (Contents: leitura e escrita).
+            Ele fica apenas neste aparelho. Para restaurar num app novo, o token não é preciso: só para salvar de novo.
+          </p>
+          <div className="campo">
+            <input ref={campoToken} type="password" placeholder={temToken ? 'Token guardado neste aparelho' : 'Cole o token do GitHub'}
+              aria-label="Token do GitHub" autoComplete="off" autoCapitalize="off" spellCheck={false} />
+          </div>
+          <button className="btn sec largo" data-acao="salvarToken" onClick={() => {
+            const v = campoToken.current?.value ?? '';
+            if (campoToken.current) campoToken.current.value = '';
+            if (v.trim()) salvarToken(v, setTemToken);
+          }}>Guardar token e sincronizar</button>
+          {temToken && <button className="btn sec largo" data-acao="removerToken" onClick={() => salvarToken('', setTemToken)}>Remover token deste aparelho</button>}
+        </>}
+      </> : <p className="mut">Backup automático na nuvem: desligado (opcional; veja o LEIAME).</p>}
       {protegido !== undefined &&
         <p className="mut">{protegido ? 'Armazenamento protegido contra limpeza automática.' : 'O navegador ainda pode apagar os dados se faltar espaço. Instalar o app reduz esse risco.'}</p>}
     </>
