@@ -114,8 +114,8 @@ export function Menu() {
         </p>
         {destinoDaNuvem === 'github' && <>
           <p className="mut">
-            Salvo no repositório público <b>{GITHUB.dono}/{GITHUB.repositorio}</b> (arquivo {GITHUB.arquivo}); cada mudança vira um commit lá.
-            Para o app gravar, cole abaixo um token do GitHub só desse repositório (Contents: leitura e escrita).
+            Salvo no repositório público <b>{GITHUB.dono}/{GITHUB.repositorio}</b>, ramo {GITHUB.ramo} (arquivo {GITHUB.arquivo}); cada mudança vira um commit lá.
+            Para o app gravar, cole abaixo um token do GitHub (Contents: leitura e escrita).
             Ele fica apenas neste aparelho. Para restaurar num app novo, o token não é preciso: só para salvar de novo.
           </p>
           <div className="campo">

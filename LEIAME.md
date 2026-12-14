@@ -117,17 +117,18 @@ Os dados pertencem ao endereço onde o app está instalado: se mudar de hospedag
 
 ### Backup automático no GitHub (recomendado, grátis)
 
-As marcas são salvas num arquivo público (`marcas.json`) de um repositório só para isso. Cada mudança vira um commit,
-então o histórico fica visível no GitHub. Se você apagar o app e instalar de novo, as marcas voltam sozinhas (ler não precisa de senha).
+As marcas são salvas num arquivo público (`marcas.json`) no ramo `dados-marcas` deste mesmo repositório, longe do `main`
+(não mexe no app nem na publicação). Cada mudança vira um commit nesse ramo, então o histórico fica visível no GitHub. Se você apagar o app e instalar de novo, as marcas voltam sozinhas (ler não precisa de senha).
 
-1. No GitHub, crie um repositório **público e vazio** chamado `legends-dados` (se usar outro nome ou conta, ajuste `src/lib/github.ts`).
+1. O ramo `dados-marcas` já existe (com um `marcas.json` vazio). Se usar outro repositório ou nome, ajuste `src/lib/github.ts`.
 2. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
-   Em *Repository access* escolha **Only select repositories** → `legends-dados`; em *Permissions → Repository permissions*, **Contents: Read and write**.
+   Em *Repository access* escolha **Only select repositories** → `legends-database`; em *Permissions → Repository permissions*, **Contents: Read and write**.
 3. No app: menu → **Nuvem** → cole o token → **Guardar token e sincronizar**. O token fica só neste aparelho (nunca no código).
 4. Guarde o token no gerenciador de senhas: num app novo, restaurar não precisa dele, mas para salvar de novo sim.
 
-Nunca coloque o token no código nem no repositório do app: ele é público e o GitHub revoga tokens expostos. Com o token limitado
-ao repositório de dados, o pior caso de um vazamento é alguém mexer nas suas marcas, nunca no app.
+Nunca coloque o token no código nem no repositório: ele é público e o GitHub revoga tokens expostos. O token vale para o
+repositório todo (o GitHub não limita por ramo), então ele só pode ficar no celular. Se preferir isolar de vez, crie um
+repositório separado só para os dados e ajuste `src/lib/github.ts`.
 
 ### Backup automático na nuvem (Firebase, alternativa)
 
