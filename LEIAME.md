@@ -104,8 +104,14 @@ Com tradução, guarde a chave em um *secret* `ANTHROPIC_API_KEY` e defina `TRAD
 
 ## Backup
 
-No app, toque no menu (canto superior esquerdo) → **Guardar cópia (backup)**. A cópia guarda seus interesses;
-não há opção de importar, para nada ser substituído por engano.
+No app, toque no menu (canto superior esquerdo) → **Cópia das suas marcas**.
+
+- **Guardar cópia (backup):** abre a folha de compartilhar do Android (Drive, WhatsApp, e-mail…) com um arquivo pequeno
+  (alguns KB) com seus interesses, carros que você tem, avisos já enviados, volume da música e o histórico de temporadas passadas.
+- **Restaurar cópia:** escolha o arquivo (num app recém-instalado, por exemplo). O app **junta** o arquivo com o que já
+  tem; nada é trocado nem apagado. Backups antigos (versão 1) também funcionam.
+
+Apagar o app apaga as marcas do aparelho, então guarde uma cópia antes. O menu mostra a data da última cópia.
 
 Os dados pertencem ao endereço onde o app está instalado: se mudar de hospedagem, exporte antes.
 

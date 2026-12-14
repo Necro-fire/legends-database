@@ -1,7 +1,7 @@
 /* Menu: atualizar os dados automáticos e guardar uma cópia. Não importa nem altera nada. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { config } from '../lib/dados';
-import { montarBackup } from '../lib/backup';
+import { montarBackup, restaurarBackup } from '../lib/backup';
 import { sincronizar } from '../lib/sincronizar';
 import { conciliar, nuvemConfigurada, useNuvem } from '../lib/nuvem';
 import { verificarAgora } from '../lib/atualizacao';
@@ -9,16 +9,35 @@ import { mensagem, paraCampo } from '../lib/util';
 import { avisar, fecharFolha, useDados } from '../componentes/ui';
 import { Musica } from '../componentes/Musica';
 
-function exportar() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(montarBackup())], { type: 'application/json' }));
+const CHAVE_COPIA = 'ld.copiaEm';
+const guardouAgora = () => localStorage.setItem(CHAVE_COPIA, new Date().toISOString());
+
+/* No Android abre a folha de compartilhar (Drive, WhatsApp, e-mail…), o jeito mais fácil de guardar o arquivo fora do app */
+async function exportar() {
+  const nome = `legends-database-backup-${paraCampo(new Date(), false)}.json`;
+  const conteudo = JSON.stringify(montarBackup());
+  const arquivo = new File([conteudo], nome, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [arquivo] })) {
+    try { await navigator.share({ files: [arquivo], title: 'Backup do Legends Database' }); guardouAgora(); avisar('Cópia enviada'); return; }
+    catch (f) { if ((f as Error).name === 'AbortError') return; /* outro erro: baixa o arquivo */ }
+  }
+  const url = URL.createObjectURL(new Blob([conteudo], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `legends-database-backup-${paraCampo(new Date(), false)}.json`;
+  a.download = nome;
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+  guardouAgora();
   avisar('Cópia baixada');
+}
+
+async function restaurar(arquivo: File) {
+  try {
+    const r = await restaurarBackup(await arquivo.text());
+    avisar(r.acrescentados > 0 ? `Restaurado: ${r.acrescentados} itens voltaram` : 'Tudo o que estava no arquivo já está no app');
+  } catch (f) { avisar(mensagem(f)); }
 }
 
 async function atualizar() {
@@ -47,6 +66,8 @@ export function Menu() {
   const banco = useDados();
   const sync = config('sync', banco);
   const erroNuvem = useNuvem();
+  const entrada = useRef<HTMLInputElement>(null);
+  const copiaEm = localStorage.getItem(CHAVE_COPIA);
   const copia = config('nuvem', banco)?.visto;
   const [protegido, setProtegido] = useState<boolean>();
   useEffect(() => { navigator.storage?.persisted?.().then(setProtegido); }, []);
@@ -62,8 +83,17 @@ export function Menu() {
       </p>
       <button className="btn sec largo" onClick={conferirApp}>Procurar atualização do app</button>
       <p className="mut">O app também procura sozinho ao abrir e a cada 30 minutos. Quando achar, avisa no topo da tela.</p>
-      <button className="btn sec largo" onClick={exportar}>Guardar cópia (backup)</button>
-      <p className="mut">Os dados vêm só do site oficial e da wiki. Seus interesses ficam neste aparelho: guarde uma cópia de vez em quando.</p>
+      <h2 className="disp">Cópia das suas marcas</h2>
+      <p className="mut">
+        Interesses, carros que você tem e o histórico ficam só neste aparelho: <b>se você apagar o app, eles se perdem</b>.
+        Guarde uma cópia (no Drive, no WhatsApp, onde preferir) e restaure no app novo.
+        {copiaEm ? ` Última cópia: ${new Date(copiaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ' Você ainda não guardou nenhuma cópia.'}
+      </p>
+      <button className="btn sec largo" data-acao="guardarCopia" onClick={exportar}>Guardar cópia (backup)</button>
+      <button className="btn sec largo" data-acao="restaurarCopia" onClick={() => entrada.current?.click()}>Restaurar cópia</button>
+      <input ref={entrada} type="file" accept="application/json,.json" hidden aria-label="Arquivo de backup"
+        onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) restaurar(f); }} />
+      <p className="mut">Restaurar junta o arquivo com o que já está no app: nada é trocado nem apagado.</p>
       <h2 className="disp">Nuvem</h2>
       {nuvemConfigurada ? <>
         <button className="btn sec largo" data-acao="nuvem" onClick={salvarNaNuvem}>Sincronizar com a nuvem agora</button>
@@ -72,7 +102,7 @@ export function Menu() {
           {copia ? ` Última cópia: ${new Date(copia).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ' Ainda não há cópia na nuvem.'}
           {erroNuvem && <><br /><b>Atenção:</b> {erroNuvem}</>}
         </p>
-      </> : <p className="mut">Backup na nuvem desligado: falta preencher o ID e a chave do Firebase em src/lib/firebase.ts (passo a passo no LEIAME).</p>}
+      </> : <p className="mut">Backup automático na nuvem: desligado (opcional; precisa de um projeto Firebase, passo a passo no LEIAME).</p>}
       {protegido !== undefined &&
         <p className="mut">{protegido ? 'Armazenamento protegido contra limpeza automática.' : 'O navegador ainda pode apagar os dados se faltar espaço. Instalar o app reduz esse risco.'}</p>}
     </>

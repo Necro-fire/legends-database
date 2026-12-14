@@ -30,7 +30,7 @@ Tema escuro azul-noite, roxo neon (#b026ff), ciano (#29c6ff), amarelo nos botõe
 O app é React + Vite + TypeScript + Tailwind, com o código em `src/` (veja `LEIAME.md` para rodar e instalar). `npm run build` gera `dist/`.
 
 ## Dados (plano em fases)
-1. Dados automáticos (`atualizar.mjs`) no celular (IndexedDB), com marcas de interesse do dono; backup em JSON só para exportar.
+1. Dados automáticos (`atualizar.mjs`) no celular (IndexedDB), com marcas de interesse do dono; backup em arquivo JSON (compartilhar/baixar) e restauração que só junta com o que já existe, nunca troca nem apaga (pedido do dono em 14/12/2026, para não perder as marcas ao apagar o app; `src/lib/backup.ts` e `copia.ts`).
 2. Notícias por RSS de fontes escolhidas pelo dono.
 3. Se precisar sincronizar entre aparelhos: pequeno servidor + banco.
 
